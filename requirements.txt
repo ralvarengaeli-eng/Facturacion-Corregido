@@ -1,3 +1,7 @@
+# Dependencias del proyecto Comedor A.R.M.
+# Mantiene las versiones que ya declara el repositorio y agrega pytz
+# para cubrir el error de modulo faltante reportado en la ejecucion.
+
 asgiref==3.12.1
 charset-normalizer==3.5.2
 Django==6.1.1
@@ -5,9 +9,12 @@ django-dbbackup==5.3.1
 et_xmlfile==2.0.0
 gdrive-core==1.6
 openpyxl==3.1.5
-pillow==12.3.0
-PyMySQL==1.2.0
+Pillow==12.3.0
 python-dotenv==1.2.3
+pytz==2026.6
 reportlab==5.0.1
 sqlparse==0.6.0
 tzdata==2026.4
+
+# Opcional: solo descomentar si se cambia SQLite por MySQL.
+# PyMySQL==1.2.0

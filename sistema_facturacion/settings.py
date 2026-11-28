@@ -29,7 +29,12 @@ SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'clave-insegura-solo-para-desarrollo
 
 DEBUG = os.getenv('DJANGO_DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+# ⚠️  '*' solo para desarrollo. En producción usa hosts explícitos.
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,192.168.100.16').split(',')
+    if h.strip()
+]
 
 
 # =============================================================================
@@ -182,4 +187,4 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True  # Cerrar al cerrar el navegador
 # CONFIGURACIÓN GENERAL
 # =============================================================================
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'   
