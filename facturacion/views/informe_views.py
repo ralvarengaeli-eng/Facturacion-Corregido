@@ -1,5 +1,6 @@
 from datetime import timedelta
 from decimal import Decimal
+from html import escape
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Sum, Q
@@ -133,8 +134,8 @@ def informes_deudas_pdf(request):
     ]]
 
     for c in clientes_lista:
-        nombre_con_local = f'{c.nombre} ({c.nombre_local})' if c.nombre_local else c.nombre
-        frecuencia = c.get_frecuencia_pago_display() if c.tipo_pago == 'CREDITO' else '-'
+        nombre_con_local = escape(f'{c.nombre} ({c.nombre_local})' if c.nombre_local else c.nombre)
+        frecuencia = escape(c.get_frecuencia_pago_display() if c.tipo_pago == 'CREDITO' else '-')
         deuda_texto = f'{c.deuda:,.0f}'.replace(',', '.') if c.deuda > 0 else '0'
 
         data.append([
@@ -286,9 +287,9 @@ def informe_deuda_cliente_pdf(request, cliente_id):
     elementos.append(Paragraph(f'Estado de Cuenta — Generado: {fecha_hoy.strftime("%d/%m/%Y %H:%M")}', estilo_subtitulo))
 
     # --- Datos del Cliente ---
-    nombre_con_local = f'{cliente.nombre} ({cliente.nombre_local})' if cliente.nombre_local else cliente.nombre
-    frecuencia = cliente.get_frecuencia_pago_display() if cliente.tipo_pago == 'CREDITO' else '-'
-    telefono = cliente.telefono or '-'
+    nombre_con_local = escape(f'{cliente.nombre} ({cliente.nombre_local})' if cliente.nombre_local else cliente.nombre)
+    frecuencia = escape(cliente.get_frecuencia_pago_display() if cliente.tipo_pago == 'CREDITO' else '-')
+    telefono = escape(cliente.telefono or '-')
 
     datos_cliente = [
         [Paragraph('Cliente:', estilo_label), Paragraph(nombre_con_local, estilo_valor)],
@@ -362,7 +363,7 @@ def informe_deuda_cliente_pdf(request, cliente_id):
             if not items_texto:
                 items_texto.append('(sin ítems)')
 
-            productos_html = '<br/>'.join(t.replace(',', '.') for t in items_texto)
+            productos_html = '<br/>'.join(escape(t.replace(',', '.')) for t in items_texto)
 
             pagado_venta = sum((p.monto for p in v.pagos.all()), Decimal('0.00'))
             pendiente_venta = v.total - pagado_venta
