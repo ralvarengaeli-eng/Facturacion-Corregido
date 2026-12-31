@@ -49,7 +49,7 @@
             <div class="d-flex align-items-center gap-3">
                 <div class="kpi-icono"><i class="bi bi-exclamation-circle"></i></div>
                 <div>
-                    <div class="kpi-valor">{{ clientes_con_deuda }}</div>
+                    <div class="kpi-valor" id="kpi-deudas-con-deuda">{{ clientes_con_deuda }}</div>
                     <div class="kpi-label">Clientes con deuda</div>
                 </div>
             </div>
@@ -60,7 +60,7 @@
             <div class="d-flex align-items-center gap-3">
                 <div class="kpi-icono"><i class="bi bi-cash-stack"></i></div>
                 <div>
-                    <div class="kpi-valor">{{ monto_total_deuda|gs }}</div>
+                    <div class="kpi-valor" id="kpi-deudas-monto-total">{{ monto_total_deuda|gs }}</div>
                     <div class="kpi-label">
                         Monto total adeudado
                         {% if buscar or solo_con_deuda %}
@@ -80,8 +80,14 @@
       <label class="form-label fw-bold">
         <i class="bi bi-search"></i> Buscar cliente
       </label>
-      <input type="text" name="buscar" id="input-buscar-deudas" class="form-control"
-             value="{{ buscar }}" placeholder="Nombre, local o teléfono...">
+      <div class="input-group">
+        <input type="text" name="buscar" id="input-buscar-deudas" class="form-control"
+               value="{{ buscar }}" placeholder="Nombre, local o teléfono..." autocomplete="off">
+        <button type="button" class="btn btn-outline-secondary" id="btn-limpiar-buscar-deudas"
+                title="Limpiar búsqueda" style="display: none;">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
     </div>
     <div class="col-12 col-md-5 col-lg-6">
       <div class="form-check form-switch mt-3">
@@ -110,7 +116,11 @@
             </thead>
             <tbody>
                 {% for c in clientes %}
-                    <tr class="{% if c.deuda > 0 %}fila-con-deuda{% endif %}">
+                    <tr class="deuda-item-row {% if c.deuda > 0 %}fila-con-deuda{% endif %}"
+                        data-nombre="{{ c.nombre }}"
+                        data-nombre-local="{{ c.nombre_local|default:'' }}"
+                        data-telefono="{{ c.telefono|default:'' }}"
+                        data-deuda="{{ c.deuda|floatformat:0 }}">
                         <td>
                             <span class="nombre-cliente">{{ c.nombre }}</span>
                             {% if c.nombre_local %}
@@ -160,13 +170,18 @@
                         </td>
                     </tr>
                 {% endfor %}
+                    <tr id="deudas-sin-resultados" style="display: none;">
+                        <td colspan="4" class="text-center py-4 texto-secundario">
+                            <i class="bi bi-search me-1"></i> No hay clientes que coincidan con los filtros.
+                        </td>
+                    </tr>
             </tbody>
             {% if clientes %}
             <tfoot>
                 <tr class="fila-total">
                     <td colspan="2" class="text-end fw-bold">TOTAL GENERAL:</td>
                     <td class="text-end fw-bold">
-                        <span class="deuda-valor-grande text-nowrap">
+                        <span class="deuda-valor-grande text-nowrap" id="deudas-total-general">
                             {{ monto_total_deuda|gs }}
                         </span>
                     </td>
@@ -179,5 +194,5 @@
 </div>
 
 {% load static %}
-<script src="{% static 'facturacion/js/informes_deudas.js' %}?v=1"></script>
+<script src="{% static 'facturacion/js/informes_deudas.js' %}?v=2"></script>
 {% endblock %}
