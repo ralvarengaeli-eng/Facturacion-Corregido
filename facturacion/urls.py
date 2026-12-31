@@ -1,7 +1,16 @@
 from django.urls import path
+from django.views.generic import TemplateView
 from . import views
 
 urlpatterns = [
+    path(
+        'sw.js',
+        TemplateView.as_view(
+            template_name='facturacion/sw.js',
+            content_type='application/javascript',
+        ),
+        name='service_worker',
+    ),
     path('', views.dashboard, name='dashboard'),
 
     path('login/', views.custom_login, name='login'),

@@ -1,0 +1,26 @@
+{
+  "name": "Comedor A.R.M.",
+  "short_name": "Comedor ARM",
+  "description": "Sistema de facturación, ventas, pedidos, clientes y caja para Comedor A.R.M.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#111a21",
+  "theme_color": "#16232C",
+  "lang": "es-PY",
+  "icons": [
+    {
+      "src": "/static/facturacion/img/logo.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/facturacion/img/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
