@@ -16,5 +16,14 @@ reportlab==5.0.1
 sqlparse==0.6.0
 tzdata==2026.4
 
+# Producción: Vercel + Supabase (PostgreSQL)
+dj-database-url>=2.2.0
+psycopg2-binary>=2.9.9
+whitenoise>=6.7.0
+
+# Opcional: descomentar si usás Supabase Storage (S3) para las fotos de productos
+# django-storages>=1.14.4
+# boto3>=1.35.0
+
 # Opcional: solo descomentar si se cambia SQLite por MySQL.
 # PyMySQL==1.2.0
