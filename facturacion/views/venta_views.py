@@ -61,11 +61,17 @@ def crear_venta(request):
                     detalles = []
                     manuales = []
 
+                    productos_map = Producto.objects.in_bulk([
+                        int(pid) for pid in productos_ids if str(pid).isdigit()
+                    ])
+
                     for prod_id, cantidad_str in zip(productos_ids, cantidades):
                         cantidad = int(cantidad_str)
                         if cantidad < 1:
                             raise ValueError('Cantidad inválida')
-                        producto = Producto.objects.get(id=prod_id)
+                        producto = productos_map.get(int(prod_id))
+                        if producto is None:
+                            raise Producto.DoesNotExist(f'Producto {prod_id} no encontrado')
                         total_real += producto.precio * cantidad
                         detalles.append((producto, cantidad, producto.precio))
 

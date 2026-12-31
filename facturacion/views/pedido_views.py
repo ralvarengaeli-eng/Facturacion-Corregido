@@ -28,11 +28,16 @@ def pedido_create(request):
                         mesa_o_cliente=mesa_o_cliente,
                         nota=nota,
                     )
+                    productos_map = Producto.objects.in_bulk([
+                        int(pid) for pid in productos_ids if str(pid).isdigit()
+                    ])
                     for i, (prod_id, cantidad_str) in enumerate(zip(productos_ids, cantidades)):
                         cantidad = int(cantidad_str)
                         if cantidad < 1:
                             raise ValueError('Cantidad inválida')
-                        producto = Producto.objects.get(id=prod_id)
+                        producto = productos_map.get(int(prod_id))
+                        if producto is None:
+                            raise Producto.DoesNotExist(f'Producto {prod_id} no encontrado')
                         DetallePedido.objects.create(
                             pedido=pedido,
                             producto=producto,

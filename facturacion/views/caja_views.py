@@ -278,7 +278,12 @@ def caja_movimiento_api(request):
 @login_required(login_url='login')
 def caja_list_api(request):
     """Devuelve el listado de cajas cerradas (para el modal de historial)."""
-    cajas = Caja.objects.filter(estado='CERRADA').order_by('-fecha_cierre')
+    cajas = (
+        Caja.objects
+        .filter(estado='CERRADA')
+        .select_related('abierta_por', 'cerrada_por')
+        .order_by('-fecha_cierre')
+    )
 
     data = []
     for c in cajas:

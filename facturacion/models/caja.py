@@ -64,55 +64,46 @@ class Caja(models.Model):
         return cls.objects.filter(estado='ABIERTA').first()
 
     def calcular_totales(self):
-        """Calcula los totales de la caja. Separa efectivo (físico) de transferencias.
+        """Calcula los totales de la caja en UNA sola consulta SQL (sin N+1).
+        Separa efectivo (físico) de transferencias.
         Las transferencias PENDIENTES no suman al total en banco.
         """
-        movs = self.movimientos.filter(anulado=False)
+        from django.db.models import Sum, Count, Q
 
-        # --- EFECTIVO (físico) ---
-        ventas_efectivo = sum(
-            (m.monto for m in movs if m.tipo == 'VENTA' and m.forma_pago == 'EFECTIVO'),
-            Decimal('0.00'),
-        )
-        pagos_efectivo = sum(
-            (m.monto for m in movs if m.tipo == 'PAGO' and m.forma_pago == 'EFECTIVO'),
-            Decimal('0.00'),
-        )
-        ingresos = sum(
-            (m.monto for m in movs if m.tipo == 'INGRESO'),
-            Decimal('0.00'),
-        )
-        retiros = sum(
-            (m.monto for m in movs if m.tipo == 'RETIRO'),
-            Decimal('0.00'),
+        cero = Decimal('0.00')
+        agg = self.movimientos.filter(anulado=False).aggregate(
+            movs_count=Count('id'),
+            ventas_efectivo=Sum('monto', filter=Q(tipo='VENTA', forma_pago='EFECTIVO')),
+            pagos_efectivo=Sum('monto', filter=Q(tipo='PAGO', forma_pago='EFECTIVO')),
+            ingresos=Sum('monto', filter=Q(tipo='INGRESO')),
+            retiros=Sum('monto', filter=Q(tipo='RETIRO')),
+            ventas_transf_confirmadas=Sum(
+                'monto',
+                filter=Q(tipo='VENTA', forma_pago='TRANSFERENCIA', venta__estado='CONFIRMADA'),
+            ),
+            pagos_transf_confirmados=Sum(
+                'monto',
+                filter=Q(tipo='PAGO', forma_pago='TRANSFERENCIA'),
+            ),
+            ventas_transf_pendientes=Sum(
+                'monto',
+                filter=Q(tipo='VENTA', forma_pago='TRANSFERENCIA', venta__estado='PENDIENTE'),
+            ),
         )
 
+        ventas_efectivo = agg['ventas_efectivo'] or cero
+        pagos_efectivo = agg['pagos_efectivo'] or cero
+        ingresos = agg['ingresos'] or cero
+        retiros = agg['retiros'] or cero
         esperado = self.monto_apertura + ventas_efectivo + pagos_efectivo + ingresos - retiros
 
-        # --- TRANSFERENCIAS (digital) ---
-        # Confirmadas: ventas que ya se marcaron como recibidas + pagos de deuda
-        ventas_transf_confirmadas = sum(
-            (m.monto for m in movs
-             if m.tipo == 'VENTA' and m.forma_pago == 'TRANSFERENCIA'
-             and m.venta and m.venta.estado == 'CONFIRMADA'),
-            Decimal('0.00'),
-        )
-        pagos_transf_confirmados = sum(
-            (m.monto for m in movs if m.tipo == 'PAGO' and m.forma_pago == 'TRANSFERENCIA'),
-            Decimal('0.00'),
-        )
-        
+        ventas_transf_confirmadas = agg['ventas_transf_confirmadas'] or cero
+        pagos_transf_confirmados = agg['pagos_transf_confirmados'] or cero
         total_transferencias = ventas_transf_confirmadas + pagos_transf_confirmados
-
-        # Pendientes: ventas por transferencia que aún no se confirmaron
-        ventas_transf_pendientes = sum(
-            (m.monto for m in movs
-             if m.tipo == 'VENTA' and m.forma_pago == 'TRANSFERENCIA'
-             and m.venta and m.venta.estado == 'PENDIENTE'),
-            Decimal('0.00'),
-        )
+        ventas_transf_pendientes = agg['ventas_transf_pendientes'] or cero
 
         return {
+            'movs_count': agg['movs_count'] or 0,
             'monto_apertura': self.monto_apertura,
             'ventas_efectivo': ventas_efectivo,
             'pagos_efectivo': pagos_efectivo,

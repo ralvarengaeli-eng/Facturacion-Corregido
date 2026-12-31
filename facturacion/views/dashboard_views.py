@@ -14,7 +14,7 @@ def dashboard(request):
 
     if caja_abierta:
         caja_totales = caja_abierta.calcular_totales()
-        caja_movs_count = caja_abierta.movimientos.filter(anulado=False).count()
+        caja_movs_count = caja_totales['movs_count']
     else:
         caja_ultima_cerrada = (
             Caja.objects
