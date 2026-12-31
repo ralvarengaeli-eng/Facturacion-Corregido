@@ -108,13 +108,16 @@ WSGI_APPLICATION = 'sistema_facturacion.wsgi.application'
 DATABASE_URL = os.getenv('DATABASE_URL')
 
 if DATABASE_URL:
+    es_sqlite = DATABASE_URL.startswith('sqlite')
     db_config = dj_database_url.parse(
         DATABASE_URL,
         conn_max_age=0,
-        ssl_require=True,
+        ssl_require=not es_sqlite,
     )
     # psycopg/libpq no reconoce el parámetro ?pgbouncer=true de Supabase
     db_config.get('OPTIONS', {}).pop('pgbouncer', None)
+    if es_sqlite:
+        db_config.get('OPTIONS', {}).pop('sslmode', None)
     DATABASES = {
         'default': db_config,
     }
