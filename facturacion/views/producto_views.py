@@ -9,9 +9,25 @@ from ..forms import ProductoForm
 
 
 def _contexto_lista(request, form_modal=None, modal_activo=None, objeto_editar=None):
-    """Construye el contexto de la lista de productos,
-    opcionalmente con un modal abierto."""
-    productos = Producto.objects.all()
+    """Construye el contexto de la lista de productos con KPIs y ordenamiento."""
+    from decimal import Decimal
+    from django.db.models import Avg, Min, Max, Count
+
+    orden = request.GET.get('orden', 'nombre').strip()
+    mapa_orden = {
+        'nombre': 'nombre',
+        'precio_asc': 'precio',
+        'precio_desc': '-precio',
+    }
+    campo_orden = mapa_orden.get(orden, 'nombre')
+
+    productos = Producto.objects.all().order_by(campo_orden)
+    stats = Producto.objects.aggregate(
+        total=Count('id'),
+        promedio=Avg('precio'),
+        minimo=Min('precio'),
+        maximo=Max('precio'),
+    )
     error_eliminar = None
 
     if request.GET.get('error') == 'no_se_puede_eliminar':
@@ -38,6 +54,11 @@ def _contexto_lista(request, form_modal=None, modal_activo=None, objeto_editar=N
 
     return {
         'productos': productos,
+        'orden': orden,
+        'total_productos': stats['total'] or 0,
+        'precio_promedio': stats['promedio'] or Decimal('0'),
+        'precio_min': stats['minimo'] or Decimal('0'),
+        'precio_max': stats['maximo'] or Decimal('0'),
         'error_eliminar': error_eliminar,
         'modal_activo': modal_activo,
         'form_modal': form_modal,

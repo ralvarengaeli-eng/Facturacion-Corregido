@@ -1,8 +1,16 @@
 {% extends 'facturacion/base.html' %}
+{% load static formato_gs %}
 
 {% block content %}
+<!-- Encabezado -->
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-    <h2 class="mb-0">Productos</h2>
+    <div>
+        <h2 class="mb-0 d-flex align-items-center gap-2">
+            <i class="bi bi-box-seam text-warning"></i> Productos
+            <span class="badge bg-secondary fs-6" id="badge-total-productos">{{ total_productos }}</span>
+        </h2>
+        <div class="texto-secundario small">Catálogo de productos y precios de Comedor A.R.M.</div>
+    </div>
     <button type="button" class="btn btn-primary fw-bold"
             data-bs-toggle="modal" data-bs-target="#modalProducto"
             data-modo="crear">
@@ -17,32 +25,107 @@
     </div>
 {% endif %}
 
-<div class="tabla-local">
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4">
+        <div class="card card-kpi p-3 h-100">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icono"><i class="bi bi-box-seam"></i></div>
+                <div>
+                    <div class="kpi-valor" id="kpi-productos-visibles">{{ total_productos }}</div>
+                    <div class="kpi-label">En catálogo</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="card card-kpi p-3 h-100">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icono kpi-icono-success"><i class="bi bi-tag"></i></div>
+                <div>
+                    <div class="kpi-valor text-cobrado">{{ precio_promedio|gs }}</div>
+                    <div class="kpi-label">Precio promedio</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card card-kpi p-3 h-100">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icono kpi-icono-warning"><i class="bi bi-arrow-left-right"></i></div>
+                <div>
+                    <div class="kpi-valor text-pendiente">{{ precio_min|miles }} – {{ precio_max|miles }}</div>
+                    <div class="kpi-label">Rango de precios (Gs.)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Buscador instantáneo y ordenamiento -->
+<div class="card p-3 mb-4 shadow-sm border-0 no-print">
+    <div class="row g-3 align-items-end">
+        <div class="col-12 col-md-8">
+            <label for="input-buscar-productos" class="form-label fw-bold">
+                <i class="bi bi-search"></i> Buscar producto
+            </label>
+            <div class="input-group">
+                <input type="text" id="input-buscar-productos" class="form-control"
+                       placeholder="Escribí para filtrar al instante por nombre..."
+                       autocomplete="off">
+                <button type="button" class="btn btn-outline-secondary" id="btn-limpiar-buscar-productos"
+                        title="Limpiar búsqueda" style="display: none;">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <label for="select-orden-productos" class="form-label fw-bold">
+                <i class="bi bi-sort-down"></i> Ordenar por
+            </label>
+            <select id="select-orden-productos" class="form-select">
+                <option value="nombre" {% if orden == 'nombre' %}selected{% endif %}>Nombre (A–Z)</option>
+                <option value="precio_asc" {% if orden == 'precio_asc' %}selected{% endif %}>Menor precio</option>
+                <option value="precio_desc" {% if orden == 'precio_desc' %}selected{% endif %}>Mayor precio</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<!-- Vista ESCRITORIO: tabla estilizada -->
+<div class="tabla-local d-none d-md-block">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0" id="tabla-productos">
             <thead>
                 <tr>
-                    <th style="width: 80px;">Foto</th>
-                    <th>Nombre</th>
-                    <th>Precio</th>
-                    <th class="text-center" style="width: 200px;">Acciones</th>
+                    <th style="width: 72px;">Foto</th>
+                    <th>Producto</th>
+                    <th class="text-end" style="width: 170px;">Precio</th>
+                    <th class="text-center" style="width: 160px;">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 {% for p in productos %}
-                    <tr>
+                    <tr class="producto-item-row"
+                        data-nombre="{{ p.nombre|lower }}"
+                        data-precio="{{ p.precio }}">
                         <td>
                             {% if p.foto %}
                                 <img src="{{ p.foto.url }}" alt="{{ p.nombre }}"
-                                     style="width: 50px; height: 50px; object-fit: cover; border-radius: 6px;">
+                                     style="width: 48px; height: 48px; object-fit: cover; border-radius: 10px;">
                             {% else %}
-                                <div class="producto-sin-foto">
-                                    <i class="bi bi-image"></i>
+                                <div class="producto-sin-foto d-flex align-items-center justify-content-center"
+                                     style="width: 48px; height: 48px; border-radius: 10px; background: rgba(255,193,7,0.12); color: var(--color-acento); font-size: 1.25rem;">
+                                    <i class="bi bi-cup-hot"></i>
                                 </div>
                             {% endif %}
                         </td>
-                        <td>{{ p.nombre }}</td>
-                        <td>Gs. {{ p.precio|floatformat:2 }}</td>
+                        <td>
+                            <div class="fw-semibold" style="color: var(--color-texto); font-size: 1rem;">{{ p.nombre }}</div>
+                        </td>
+                        <td class="text-end">
+                            <span class="fw-bold" style="color: var(--color-acento); font-size: 1.05rem;">{{ p.precio|gs }}</span>
+                        </td>
                         <td class="text-center text-nowrap">
                             <button type="button" class="btn btn-warning btn-sm fw-bold"
                                     data-bs-toggle="modal" data-bs-target="#modalProducto"
@@ -69,6 +152,67 @@
                 {% endfor %}
             </tbody>
         </table>
+    </div>
+</div>
+
+<!-- Vista MÓVIL: tarjetas táctiles limpias -->
+<div class="d-md-none" id="grid-productos-movil">
+    <div class="row g-2">
+        {% for p in productos %}
+            <div class="col-12 producto-item-card"
+                 data-nombre="{{ p.nombre|lower }}"
+                 data-precio="{{ p.precio }}">
+                <div class="card p-3 border-0 shadow-sm" style="background-color: var(--color-superficie); border-radius: 0.75rem;">
+                    <div class="d-flex align-items-center gap-3">
+                        {% if p.foto %}
+                            <img src="{{ p.foto.url }}" alt="{{ p.nombre }}"
+                                 style="width: 52px; height: 52px; object-fit: cover; border-radius: 10px; flex-shrink: 0;">
+                        {% else %}
+                            <div class="d-flex align-items-center justify-content-center"
+                                 style="width: 52px; height: 52px; border-radius: 10px; background: rgba(255,193,7,0.12); color: var(--color-acento); font-size: 1.35rem; flex-shrink: 0;">
+                                <i class="bi bi-cup-hot"></i>
+                            </div>
+                        {% endif %}
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="fw-semibold text-truncate" style="color: var(--color-texto);">{{ p.nombre }}</div>
+                            <div class="fw-bold" style="color: var(--color-acento); font-size: 1.05rem;">{{ p.precio|gs }}</div>
+                        </div>
+                        <div class="d-flex gap-1 flex-shrink-0">
+                            <button type="button" class="btn btn-warning btn-sm fw-bold"
+                                    data-bs-toggle="modal" data-bs-target="#modalProducto"
+                                    data-modo="editar"
+                                    data-id="{{ p.pk }}"
+                                    data-nombre="{{ p.nombre }}"
+                                    data-precio="{{ p.precio|stringformat:'s' }}"
+                                    data-foto-url="{% if p.foto %}{{ p.foto.url }}{% endif %}"
+                                    title="Editar">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button type="button" class="btn btn-danger btn-sm fw-bold" title="Eliminar"
+                                    data-bs-toggle="modal" data-bs-target="#modalEliminarProducto"
+                                    data-nombre="{{ p.nombre }}"
+                                    data-url="{% url 'producto_delete' p.pk %}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12 text-center py-4 texto-secundario">No hay productos cargados.</div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Estado vacío para búsqueda sin resultados -->
+<div id="productos-sin-resultados" class="card p-4 text-center border-0 mt-2" style="display: none; background-color: var(--color-superficie);">
+    <i class="bi bi-search display-6 texto-secundario mb-2"></i>
+    <div class="fw-semibold mb-1">No encontramos productos que coincidan con tu búsqueda</div>
+    <div class="texto-secundario small mb-3">Probá con otro nombre o limpiá el filtro.</div>
+    <div>
+        <button type="button" class="btn btn-outline-warning btn-sm fw-bold" id="btn-reset-busqueda-productos">
+            <i class="bi bi-arrow-counterclockwise"></i> Limpiar búsqueda
+        </button>
     </div>
 </div>
 
@@ -191,7 +335,6 @@
 }
 </script>
 
-{% load static %}
 <script src="{% static 'facturacion/js/producto_modal.js' %}?v=3"></script>
 
 <script>
@@ -202,28 +345,79 @@ document.getElementById('modalEliminarProducto').addEventListener('show.bs.modal
     document.getElementById('formEliminarProducto').action = boton.getAttribute('data-url');
 });
 
-// Enter en la página (sin foco en inputs) abre el modal de Nuevo Producto
 document.addEventListener('DOMContentLoaded', function () {
+    const inputBuscar = document.getElementById('input-buscar-productos');
+    const btnLimpiar = document.getElementById('btn-limpiar-buscar-productos');
+    const btnReset = document.getElementById('btn-reset-busqueda-productos');
+    const selectOrden = document.getElementById('select-orden-productos');
+    const sinResultados = document.getElementById('productos-sin-resultados');
+    const kpiVisibles = document.getElementById('kpi-productos-visibles');
+    const badgeTotal = document.getElementById('badge-total-productos');
+
+    function normalizar(texto) {
+        return (texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    }
+
+    function filtrarProductos() {
+        const q = normalizar(inputBuscar.value);
+        btnLimpiar.style.display = q ? 'inline-block' : 'none';
+
+        const filas = document.querySelectorAll('.producto-item-row');
+        const cards = document.querySelectorAll('.producto-item-card');
+        let visibles = 0;
+
+        filas.forEach(function (el) {
+            const match = !q || normalizar(el.dataset.nombre).includes(q);
+            el.style.display = match ? '' : 'none';
+            if (match) visibles++;
+        });
+        cards.forEach(function (el) {
+            const match = !q || normalizar(el.dataset.nombre).includes(q);
+            el.style.display = match ? '' : 'none';
+        });
+
+        if (kpiVisibles) kpiVisibles.textContent = visibles;
+        if (badgeTotal) badgeTotal.textContent = visibles;
+        if (sinResultados) {
+            sinResultados.style.display = (filas.length > 0 && visibles === 0) ? 'block' : 'none';
+        }
+    }
+
+    if (inputBuscar) {
+        inputBuscar.addEventListener('input', filtrarProductos);
+    }
+    if (btnLimpiar) {
+        btnLimpiar.addEventListener('click', function () {
+            inputBuscar.value = '';
+            filtrarProductos();
+            inputBuscar.focus();
+        });
+    }
+    if (btnReset) {
+        btnReset.addEventListener('click', function () {
+            inputBuscar.value = '';
+            filtrarProductos();
+            inputBuscar.focus();
+        });
+    }
+    if (selectOrden) {
+        selectOrden.addEventListener('change', function () {
+            const url = new URL(window.location.href);
+            url.searchParams.set('orden', selectOrden.value);
+            window.location.href = url.toString();
+        });
+    }
+
+    // Enter en la página (sin foco en inputs) abre el modal de Nuevo Producto
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Enter') return;
-
         if (document.querySelector('.modal.show')) return;
-
         const el = document.activeElement;
         const tag = el ? el.tagName : '';
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-            return;
-        }
-        if (tag === 'BUTTON' || tag === 'A') {
-            return;
-        }
-
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A') return;
         e.preventDefault();
         const modalEl = document.getElementById('modalProducto');
-        if (modalEl) {
-            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-            modal.show();
-        }
+        if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
     });
 });
 </script>

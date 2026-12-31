@@ -1,4 +1,5 @@
 {% extends 'facturacion/base.html' %}
+{% load formato_gs %}
 
 {% block content %}
 
@@ -59,7 +60,7 @@
             <div class="d-flex align-items-center gap-3">
                 <div class="kpi-icono"><i class="bi bi-cash-stack"></i></div>
                 <div>
-                    <div class="kpi-valor">Gs. {{ monto_total_deuda|floatformat:0 }}</div>
+                    <div class="kpi-valor">{{ monto_total_deuda|gs }}</div>
                     <div class="kpi-label">
                         Monto total adeudado
                         {% if buscar or solo_con_deuda %}
@@ -127,9 +128,9 @@
                         </td>
                         <td class="text-end">
                             {% if c.deuda > 0 %}
-                                <span class="deuda-valor">Gs. {{ c.deuda|floatformat:0 }}</span>
+                                <span class="deuda-valor text-nowrap">{{ c.deuda|gs }}</span>
                             {% elif c.deuda < 0 %}
-                                <span class="text-info">Gs. {{ c.deuda|floatformat:0 }} (a favor)</span>
+                                <span class="text-info text-nowrap">{{ c.deuda|gs }} (a favor)</span>
                             {% else %}
                                 <span class="texto-secundario">Gs. 0</span>
                             {% endif %}
@@ -165,8 +166,8 @@
                 <tr class="fila-total">
                     <td colspan="2" class="text-end fw-bold">TOTAL GENERAL:</td>
                     <td class="text-end fw-bold">
-                        <span class="deuda-valor-grande">
-                            Gs. {{ monto_total_deuda|floatformat:0 }}
+                        <span class="deuda-valor-grande text-nowrap">
+                            {{ monto_total_deuda|gs }}
                         </span>
                     </td>
                     <td></td>

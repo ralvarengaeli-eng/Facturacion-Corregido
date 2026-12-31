@@ -1,4 +1,5 @@
 {% extends 'facturacion/base.html' %}
+{% load formato_gs %}
 
 {% block content %}
 <h2 class="mb-4">¿Qué necesitás hacer?</h2>
@@ -29,9 +30,9 @@
                 </div>
                 <div class="fw-bold fs-4" data-caja-esperado>
                     {% if caja_abierta %}
-                        Gs. {{ caja_totales.esperado|floatformat:0 }}
+                        {{ caja_totales.esperado|gs }}
                     {% elif caja_ultima_cerrada %}
-                        Gs. {{ caja_ultima_cerrada.monto_cierre_real|floatformat:0 }}
+                        {{ caja_ultima_cerrada.monto_cierre_real|gs }}
                     {% else %}
                         Gs. 0
                     {% endif %}

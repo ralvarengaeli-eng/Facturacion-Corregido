@@ -1,5 +1,5 @@
 {% extends 'facturacion/base.html' %}
-{% load static %}
+{% load static formato_gs %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
@@ -22,8 +22,16 @@
 <form method="GET" class="card p-3 mb-4 shadow-sm border-0 no-print" id="form-buscador-clientes">
   <div class="row g-3 align-items-end">
     <div class="col-12 col-md-6">
-      <label class="form-label fw-bold"><i class="bi bi-search"></i> Buscar cliente</label>
-      <input type="text" name="buscar" id="input-buscar-clientes" class="form-control" value="{{ buscar }}" placeholder="Escribí para buscar...">
+      <label class="form-label fw-bold d-flex align-items-center gap-2">
+        <span><i class="bi bi-search"></i> Buscar cliente</span>
+        <span class="spinner-border spinner-border-sm text-warning" id="spinner-buscar-clientes" style="display: none;" role="status"></span>
+      </label>
+      <div class="input-group">
+        <input type="text" name="buscar" id="input-buscar-clientes" class="form-control" value="{{ buscar }}" placeholder="Nombre, local o teléfono..." autocomplete="off">
+        <button type="button" class="btn btn-outline-secondary" id="btn-limpiar-buscar-clientes" title="Limpiar búsqueda" style="display: none;">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
     </div>
     <div class="col-12 col-md-3">
       <div class="form-check form-switch mt-3">
@@ -35,7 +43,7 @@
 </form>
 
 <!-- KPIs -->
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4" id="clientes-kpis">
     <div class="col-md-4">
         <div class="card card-kpi p-3">
             <div class="d-flex align-items-center gap-3">
@@ -63,7 +71,7 @@
             <div class="d-flex align-items-center gap-3">
                 <div class="kpi-icono"><i class="bi bi-cash-stack"></i></div>
                 <div>
-                    <div class="kpi-valor">Gs. {{ monto_total_deuda|floatformat:0 }}</div>
+                    <div class="kpi-valor">{{ monto_total_deuda|gs }}</div>
                     <div class="kpi-label">Total adeudado</div>
                 </div>
             </div>
@@ -72,7 +80,7 @@
 </div>
 
 <!-- Tabla de clientes -->
-<div class="tabla-local">
+<div class="tabla-local" id="clientes-tabla-wrapper">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
@@ -114,11 +122,11 @@
                                 <span class="badge badge-al-dia">SIN DEUDA</span>
                             {% endif %}
                         </td>
-                        <td class="fw-bold">
+                        <td class="fw-bold text-nowrap">
                             {% if c.deuda > 0 %}
-                                Gs. {{ c.deuda|floatformat:2 }}
+                                {{ c.deuda|gs }}
                             {% elif c.deuda < 0 %}
-                                <span class="text-info">Gs. {{ c.deuda|floatformat:2 }}</span>
+                                <span class="text-info">{{ c.deuda|gs }}</span>
                             {% else %}
                                 Gs. 0
                             {% endif %}
@@ -152,6 +160,7 @@
 </div>
 
 <!-- Paginación -->
+<div id="clientes-paginacion">
 {% if page_obj.paginator.num_pages > 1 %}
 <nav class="mt-4 no-print" aria-label="Paginación">
     <ul class="pagination justify-content-center flex-wrap">
@@ -167,6 +176,7 @@
     </ul>
 </nav>
 {% endif %}
+</div>
 
 <!-- ============================================================
      MODAL: CREAR / EDITAR CLIENTE
@@ -306,5 +316,5 @@
 <script src="{% static 'facturacion/js/cliente_modal.js' %}?v=6"></script>
 <script src="{% static 'facturacion/js/cliente_list.js' %}?v=3"></script>
 <script src="{% static 'facturacion/js/cliente_historial.js' %}?v=4"></script>
-<script src="{% static 'facturacion/js/clientes_buscador.js' %}?v=1"></script>
+<script src="{% static 'facturacion/js/clientes_buscador.js' %}?v=2"></script>
 {% endblock %}
