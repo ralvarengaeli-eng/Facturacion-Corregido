@@ -108,12 +108,15 @@ WSGI_APPLICATION = 'sistema_facturacion.wsgi.application'
 DATABASE_URL = os.getenv('DATABASE_URL')
 
 if DATABASE_URL:
+    db_config = dj_database_url.parse(
+        DATABASE_URL,
+        conn_max_age=0,
+        ssl_require=True,
+    )
+    # psycopg/libpq no reconoce el parámetro ?pgbouncer=true de Supabase
+    db_config.get('OPTIONS', {}).pop('pgbouncer', None)
     DATABASES = {
-        'default': dj_database_url.parse(
-            DATABASE_URL,
-            conn_max_age=0,
-            ssl_require=True,
-        )
+        'default': db_config,
     }
 else:
     DATABASES = {
