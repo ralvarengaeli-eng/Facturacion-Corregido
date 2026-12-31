@@ -785,3 +785,159 @@ label, .form-label { color: var(--color-texto); }
     background-color: rgba(255, 193, 7, 0.15) !important;
     color: #FFC107 !important;
 }
+
+/* =========================================================
+   Botón "Salir" exclusivo de la app de escritorio (pywebview)
+   ========================================================= */
+.btn-salir-escritorio {
+    display: none;
+}
+body.es-escritorio .btn-salir-escritorio {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+/* =========================================================
+   Barra de navegación inferior fija para móvil (< 992px)
+   ========================================================= */
+.mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1035;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    background-color: #111a21;
+    border-top: 1px solid var(--color-borde);
+    padding: 0.4rem 0.25rem calc(0.4rem + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.45);
+}
+.mobile-nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    padding: 0.35rem 0.2rem;
+    color: #a8b3bd;
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.1;
+    min-height: 48px;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.15s ease, transform 0.1s ease;
+}
+.mobile-nav-item i {
+    font-size: 1.25rem;
+}
+.mobile-nav-item:active {
+    transform: scale(0.94);
+}
+.mobile-nav-item.active,
+.mobile-nav-item:hover {
+    color: var(--color-acento);
+}
+.mobile-nav-venta .mobile-nav-fab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background-color: var(--color-acento);
+    color: #111a21;
+    margin-top: -18px;
+    box-shadow: 0 4px 12px rgba(255, 193, 7, 0.35);
+    border: 2px solid #111a21;
+}
+.mobile-nav-venta .mobile-nav-fab i {
+    font-size: 1.25rem;
+}
+.mobile-nav-badge {
+    position: absolute;
+    top: 2px;
+    right: 22%;
+    font-size: 0.62rem;
+    padding: 0.18em 0.45em;
+    border-radius: 999px;
+}
+
+/* =========================================================
+   Optimizaciones responsivas para móvil y tablet
+   ========================================================= */
+@media (max-width: 991.98px) {
+    body {
+        padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    }
+    .navbar .nav-link {
+        padding: 0.65rem 0.5rem;
+        font-size: 1rem;
+    }
+    .table-responsive {
+        -webkit-overflow-scrolling: touch;
+    }
+    .nav-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+    .nav-tabs .nav-link {
+        white-space: nowrap;
+        padding: 0.6rem 0.9rem;
+        font-size: 0.9rem;
+    }
+    .modal-dialog {
+        margin: 0.5rem;
+    }
+    .modal-content {
+        border-radius: 0.85rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .container {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+    /* Evita el zoom automático en iOS Safari al enfocar inputs */
+    input.form-control,
+    select.form-select,
+    textarea.form-control {
+        font-size: 16px !important;
+        min-height: 44px;
+    }
+    .btn {
+        min-height: 42px;
+    }
+    .btn-sm {
+        min-height: 36px;
+        padding: 0.35rem 0.6rem;
+    }
+    .card-dashboard {
+        padding: 1rem !important;
+    }
+    .table th,
+    .table td {
+        padding: 0.55rem 0.45rem;
+        font-size: 0.88rem;
+    }
+    .deuda-valor {
+        font-size: 0.95rem;
+    }
+    .nombre-cliente {
+        font-size: 0.95rem;
+    }
+    .nombre-local {
+        display: block;
+        margin-left: 0;
+        font-size: 0.82rem;
+    }
+}

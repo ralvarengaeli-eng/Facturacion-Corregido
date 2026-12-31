@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.http import HttpResponse
 from django.shortcuts import render, get_object_or_404
 from django.utils import timezone
@@ -61,13 +61,21 @@ def auditoria_list(request):
     registros = RegistroAuditoria.objects.select_related('usuario').all().order_by('-fecha')
     registros, filtros = _aplicar_filtros(request, registros)
 
-    # Contadores por acción (sobre el queryset filtrado)
+    # Contadores por acción en una sola consulta SQL
+    agregados = registros.aggregate(
+        TOTAL=Count('id'),
+        CREAR=Count('id', filter=Q(accion='CREAR')),
+        EDITAR=Count('id', filter=Q(accion='EDITAR')),
+        ELIMINAR=Count('id', filter=Q(accion='ELIMINAR')),
+        LOGIN=Count('id', filter=Q(accion='LOGIN')),
+        LOGOUT=Count('id', filter=Q(accion='LOGOUT')),
+    )
     contadores = {
-        'CREAR': registros.filter(accion='CREAR').count(),
-        'EDITAR': registros.filter(accion='EDITAR').count(),
-        'ELIMINAR': registros.filter(accion='ELIMINAR').count(),
-        'LOGIN': registros.filter(accion='LOGIN').count(),
-        'LOGOUT': registros.filter(accion='LOGOUT').count(),
+        'CREAR': agregados['CREAR'],
+        'EDITAR': agregados['EDITAR'],
+        'ELIMINAR': agregados['ELIMINAR'],
+        'LOGIN': agregados['LOGIN'],
+        'LOGOUT': agregados['LOGOUT'],
     }
 
     # Paginación
@@ -88,7 +96,7 @@ def auditoria_list(request):
 
     context = {
         'page_obj': page_obj,
-        'total_registros': registros.count(),
+        'total_registros': agregados['TOTAL'],
         'contadores': contadores,
         'usuarios': usuarios,
         'acciones': acciones,
@@ -135,7 +143,7 @@ def auditoria_export_excel(request):
 
     for r in registros:
         ws.append([
-            r.fecha.strftime('%d/%m/%Y %H:%M:%S'),
+            timezone.localtime(r.fecha).strftime('%d/%m/%Y %H:%M:%S'),
             r.usuario.username if r.usuario else 'Sistema',
             r.get_accion_display(),
             r.modelo,

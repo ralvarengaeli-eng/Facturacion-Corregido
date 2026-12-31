@@ -374,7 +374,7 @@ def informe_deuda_cliente_pdf(request, cliente_id):
 
             data.append([
                 Paragraph(str(v.id), estilo_celda_centro),
-                Paragraph(v.fecha.strftime('%d/%m/%Y'), estilo_celda_centro),
+                Paragraph(timezone.localtime(v.fecha).strftime('%d/%m/%Y'), estilo_celda_centro),
                 Paragraph(productos_html, estilo_celda),
                 Paragraph(f'{v.total:,.0f}'.replace(',', '.'), estilo_celda_right),
                 Paragraph(f'{pagado_venta:,.0f}'.replace(',', '.'), estilo_celda_right),
@@ -438,7 +438,10 @@ def _ventas_filtradas(request, incluir_anuladas=True):
     fecha_hasta_query = request.GET.get('fecha_hasta', '').strip()
 
     if cliente_query:
-        ventas = ventas.filter(cliente__nombre__icontains=cliente_query)
+        ventas = ventas.filter(
+            Q(cliente__nombre__icontains=cliente_query) |
+            Q(cliente__nombre_local__icontains=cliente_query)
+        )
     if forma_pago_query:
         ventas = ventas.filter(forma_pago__iexact=forma_pago_query)
     if estado_query:
@@ -476,7 +479,10 @@ def _pagos_filtrados(request):
     if fecha_hasta_query:
         pagos = pagos.filter(fecha__date__lte=fecha_hasta_query)
     if cliente_query:
-        pagos = pagos.filter(cliente__nombre__icontains=cliente_query)
+        pagos = pagos.filter(
+            Q(cliente__nombre__icontains=cliente_query) |
+            Q(cliente__nombre_local__icontains=cliente_query)
+        )
 
     if forma_pago_query:
         if forma_pago_query == 'CREDITO':
@@ -600,7 +606,7 @@ def informes_export_excel(request):
             v.id,
             v.cliente.nombre,
             v.cliente.nombre_local or '-',
-            v.fecha.strftime('%d/%m/%Y %H:%M'),
+            timezone.localtime(v.fecha).strftime('%d/%m/%Y %H:%M'),
             v.get_forma_pago_display(),
             v.get_estado_display(),
             'Sí' if v.anulada else 'No',

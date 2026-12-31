@@ -1,12 +1,14 @@
 from decimal import Decimal
+from urllib.parse import quote
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Sum, Count, Q
+from django.db.models import Sum, Count, Q, F
 from django.db.models.deletion import ProtectedError
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.core.paginator import Paginator
 from ..models import Cliente, PagoDeuda, Venta, Caja, MovimientoCaja
@@ -35,6 +37,7 @@ def _contexto_lista(request, form_modal=None, modal_activo=None, objeto_editar=N
 
     # --- KPIs (se calculan sobre el queryset filtrado) ---
     totales = clientes_qs.aggregate(
+        total=Count('id'),
         con_deuda=Count('id', filter=Q(deuda__gt=0)),
         monto_deuda=Sum('deuda', filter=Q(deuda__gt=0))
     )
@@ -72,7 +75,7 @@ def _contexto_lista(request, form_modal=None, modal_activo=None, objeto_editar=N
     return {
         'clientes': page_obj.object_list,
         'page_obj': page_obj,
-        'total_clientes': clientes_qs.count(),
+        'total_clientes': totales['total'] or 0,
         'clientes_con_deuda': totales['con_deuda'] or 0,
         'monto_total_deuda': totales['monto_deuda'] or Decimal('0.00'),
         'error_eliminar': error_eliminar,
@@ -231,7 +234,7 @@ def cliente_delete(request, pk):
                 f'No se puede eliminar a "{cliente.nombre}": tiene ventas registradas.'
             )
             return redirect(
-                f"{reverse('cliente_list')}?error=no_se_puede_eliminar&nombre={cliente.nombre}"
+                f"{reverse('cliente_list')}?error=no_se_puede_eliminar&nombre={quote(cliente.nombre)}"
             )
     return redirect('cliente_list')
 
@@ -279,8 +282,8 @@ def pagar_deuda(request, cliente_id):
                     cliente, monto_pago, request.user, forma_pago,
                 )
 
-                cliente.deuda -= monto_pago
-                cliente.save(update_fields=['deuda'])
+                Cliente.objects.filter(pk=cliente.pk).update(deuda=F('deuda') - monto_pago)
+                cliente.refresh_from_db(fields=['deuda'])
 
                 registrar_movimiento_caja_pago(
                     cliente, monto_pago, forma_pago, request.user, pagos_creados
@@ -328,7 +331,7 @@ def cliente_historial_ventas_api(request, cliente_id):
         
         data.append({
             'id': v.id,
-            'fecha': v.fecha.strftime('%d/%m/%Y %H:%M'),
+            'fecha': timezone.localtime(v.fecha).strftime('%d/%m/%Y %H:%M'),
             'forma_pago': v.get_forma_pago_display(),
             'estado': v.get_estado_display(),
             'estado_raw': v.estado,

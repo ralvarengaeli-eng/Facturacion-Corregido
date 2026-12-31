@@ -1,8 +1,10 @@
 from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import F
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from ..models import (
@@ -121,8 +123,8 @@ def crear_venta(request):
                         )
 
                     if forma_pago == 'CREDITO':
-                        cliente.deuda += total_real
-                        cliente.save(update_fields=['deuda'])
+                        Cliente.objects.filter(pk=cliente.pk).update(deuda=F('deuda') + total_real)
+                        cliente.refresh_from_db(fields=['deuda'])
 
                     # ---- INTEGRACIÓN CON CAJA ----
                     caja = Caja.caja_abierta()
@@ -153,7 +155,7 @@ def crear_venta(request):
                             'cliente': venta.cliente.nombre,
                             'forma_pago': venta.get_forma_pago_display(),
                             'fecha': timezone.localtime(venta.fecha).strftime('%d/%m/%Y %H:%M'),
-                            'ticket_url': f'/ventas/{venta.id}/ticket/',
+                            'ticket_url': reverse('ticket_venta', kwargs={'venta_id': venta.id}),
                             'estado': venta.estado,
                             'es_pendiente': venta.estado == 'PENDIENTE',
                             'monto_pagado_fmt': f'{venta.monto_pagado:,.0f}' if venta.monto_pagado is not None else None,
@@ -187,7 +189,7 @@ def confirmar_transferencia(request, venta_id):
     venta = get_object_or_404(Venta, pk=venta_id)
 
     if request.method == 'POST':
-        if venta.forma_pago == 'TRANSFERENCIA' and venta.estado == 'PENDIENTE':
+        if venta.forma_pago == 'TRANSFERENCIA' and venta.estado == 'PENDIENTE' and not venta.anulada:
             venta.estado = 'CONFIRMADA'
             venta.fecha_confirmacion = timezone.now()
             venta.confirmado_por = request.user
@@ -287,7 +289,7 @@ def venta_detalle_api(request, venta_id):
             'tiene_vuelto': venta.tiene_vuelto(),
             'detalles': detalles,
             'items_manuales': manuales,
-            'ticket_url': f'/ventas/{venta.id}/ticket/',
+            'ticket_url': reverse('ticket_venta', kwargs={'venta_id': venta.id}),
             'anulada': venta.anulada,
             'fecha_anulacion': timezone.localtime(venta.fecha_anulacion).strftime('%d/%m/%Y %H:%M') if venta.fecha_anulacion else None,
             'anulada_por': venta.anulada_por.username if venta.anulada_por else None,
@@ -322,9 +324,7 @@ def anular_venta(request, venta_id):
 
     with transaction.atomic():
         if venta.forma_pago == 'CREDITO':
-            cliente = venta.cliente
-            cliente.deuda -= venta.total
-            cliente.save(update_fields=['deuda'])
+            Cliente.objects.filter(pk=venta.cliente_id).update(deuda=F('deuda') - venta.total)
 
         venta.anulada = True
         venta.fecha_anulacion = timezone.now()
@@ -366,7 +366,7 @@ def transferencias_pendientes_api(request):
             'nombre_local': v.cliente.nombre_local or '',
             'total': float(v.total),
             'total_fmt': f'{v.total:,.0f}',
-            'confirmar_url': f'/ventas/{v.id}/confirmar-transferencia/',
+            'confirmar_url': reverse('confirmar_transferencia', kwargs={'venta_id': v.id}),
         })
 
     return JsonResponse({'ok': True, 'ventas': data, 'total': len(data)})
