@@ -49,7 +49,7 @@
             <div class="d-flex align-items-center gap-3">
                 <div class="kpi-icono"><i class="bi bi-people"></i></div>
                 <div>
-                    <div class="kpi-valor">{{ total_clientes }}</div>
+                    <div class="kpi-valor" id="kpi-clientes-total">{{ total_clientes }}</div>
                     <div class="kpi-label">Resultados encontrados</div>
                 </div>
             </div>
@@ -60,7 +60,7 @@
             <div class="d-flex align-items-center gap-3">
                 <div class="kpi-icono"><i class="bi bi-exclamation-circle"></i></div>
                 <div>
-                    <div class="kpi-valor">{{ clientes_con_deuda }}</div>
+                    <div class="kpi-valor" id="kpi-clientes-con-deuda">{{ clientes_con_deuda }}</div>
                     <div class="kpi-label">Clientes con deuda</div>
                 </div>
             </div>
@@ -71,7 +71,7 @@
             <div class="d-flex align-items-center gap-3">
                 <div class="kpi-icono"><i class="bi bi-cash-stack"></i></div>
                 <div>
-                    <div class="kpi-valor">{{ monto_total_deuda|gs }}</div>
+                    <div class="kpi-valor" id="kpi-clientes-monto-deuda">{{ monto_total_deuda|gs }}</div>
                     <div class="kpi-label">Total adeudado</div>
                 </div>
             </div>
@@ -97,11 +97,13 @@
             <tbody>
                 {% for c in clientes %}
                     <tr id="fila-cliente-{{ c.pk }}"
+                        class="cliente-item-row"
                         data-nombre="{{ c.nombre }}"
                         data-nombre-local="{{ c.nombre_local|default:'' }}"
                         data-tipo-pago="{{ c.tipo_pago|default:'' }}"
                         data-frecuencia-pago="{{ c.frecuencia_pago|default:'' }}"
-                        data-telefono="{{ c.telefono|default:'' }}">
+                        data-telefono="{{ c.telefono|default:'' }}"
+                        data-deuda="{{ c.deuda|floatformat:0 }}">
                         
                         <td>{{ c.nombre }}</td>
                         <td>{{ c.nombre_local|default:"-" }}</td>
@@ -154,6 +156,11 @@
                         <td colspan="7" class="text-center py-4">No se encontraron clientes.</td>
                     </tr>
                 {% endfor %}
+                    <tr id="clientes-sin-resultados" style="display: none;">
+                        <td colspan="7" class="text-center py-4 texto-secundario">
+                            <i class="bi bi-search me-1"></i> No se encontraron clientes que coincidan con tu búsqueda.
+                        </td>
+                    </tr>
             </tbody>
         </table>
     </div>
@@ -316,5 +323,5 @@
 <script src="{% static 'facturacion/js/cliente_modal.js' %}?v=6"></script>
 <script src="{% static 'facturacion/js/cliente_list.js' %}?v=3"></script>
 <script src="{% static 'facturacion/js/cliente_historial.js' %}?v=4"></script>
-<script src="{% static 'facturacion/js/clientes_buscador.js' %}?v=2"></script>
+<script src="{% static 'facturacion/js/clientes_buscador.js' %}?v=3"></script>
 {% endblock %}

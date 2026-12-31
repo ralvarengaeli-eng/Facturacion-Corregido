@@ -1,9 +1,8 @@
 /* =========================================================
-   Comedor A.R.M. - Buscador AJAX optimizado para Clientes
-   - Sin recargar la página completa (fetch + DOMParser)
-   - Cancela peticiones anteriores con AbortController
-   - Mantiene foco, cursor y scroll intactos
-   - Actualiza URL con history.replaceState
+   Comedor A.R.M. - Buscador instantáneo en cliente para Clientes
+   - 0ms de latencia (sin peticiones de red, igual que Productos)
+   - Filtra por nombre, local y teléfono (insensible a acentos)
+   - Recalcula los 3 KPIs en vivo con formato Gs. 1.250.000
    ========================================================= */
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -12,108 +11,91 @@ document.addEventListener('DOMContentLoaded', function () {
     const checkboxDeuda = document.getElementById('solo_con_deuda');
     const btnLimpiar = document.getElementById('btn-limpiar-buscar-clientes');
     const spinner = document.getElementById('spinner-buscar-clientes');
+    const sinResultados = document.getElementById('clientes-sin-resultados');
 
-    if (!form || !inputBuscar) return;
+    const kpiTotal = document.getElementById('kpi-clientes-total');
+    const kpiConDeuda = document.getElementById('kpi-clientes-con-deuda');
+    const kpiMontoDeuda = document.getElementById('kpi-clientes-monto-deuda');
 
-    let timeoutId = null;
-    let activeController = null;
+    if (!inputBuscar) return;
+    if (spinner) spinner.style.display = 'none';
 
-    function actualizarBotonLimpiar() {
+    function normalizar(texto) {
+        return (texto || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim();
+    }
+
+    function formatearGs(numero) {
+        const entero = Math.round(numero || 0);
+        return 'Gs. ' + entero.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function filtrarClientes() {
+        const q = normalizar(inputBuscar.value);
+        const soloDeuda = checkboxDeuda ? checkboxDeuda.checked : false;
+
         if (btnLimpiar) {
-            btnLimpiar.style.display = inputBuscar.value.trim() ? 'inline-block' : 'none';
+            btnLimpiar.style.display = q ? 'inline-block' : 'none';
         }
-    }
 
-    function construirUrl(page) {
-        const params = new URLSearchParams();
-        const q = inputBuscar.value.trim();
-        if (q) params.set('buscar', q);
-        if (checkboxDeuda && checkboxDeuda.checked) params.set('solo_con_deuda', '1');
-        if (page && String(page) !== '1') params.set('page', page);
-        const qs = params.toString();
-        return window.location.pathname + (qs ? '?' + qs : '');
-    }
+        const filas = document.querySelectorAll('tr.cliente-item-row');
+        let visibles = 0;
+        let conDeuda = 0;
+        let totalDeuda = 0;
 
-    async function cargarResultados(url) {
-        if (activeController) activeController.abort();
-        activeController = new AbortController();
+        filas.forEach(function (fila) {
+            const nombre = normalizar(fila.dataset.nombre);
+            const local = normalizar(fila.dataset.nombreLocal);
+            const tel = normalizar(fila.dataset.telefono);
+            const deuda = parseFloat(fila.dataset.deuda || '0') || 0;
 
-        if (spinner) spinner.style.display = 'inline-block';
+            const coincideTexto = !q || nombre.includes(q) || local.includes(q) || tel.includes(q);
+            const coincideDeuda = !soloDeuda || deuda > 0;
+            const mostrar = coincideTexto && coincideDeuda;
 
-        try {
-            const resp = await fetch(url, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                signal: activeController.signal,
-            });
-            if (!resp.ok) return;
-
-            const html = await resp.text();
-            const doc = new DOMParser().parseFromString(html, 'text/html');
-
-            ['clientes-kpis', 'clientes-tabla-wrapper', 'clientes-paginacion'].forEach(function (id) {
-                const actual = document.getElementById(id);
-                const nuevo = doc.getElementById(id);
-                if (actual && nuevo) {
-                    actual.innerHTML = nuevo.innerHTML;
+            fila.style.display = mostrar ? '' : 'none';
+            if (mostrar) {
+                visibles++;
+                if (deuda > 0) {
+                    conDeuda++;
+                    totalDeuda += deuda;
                 }
-            });
-
-            window.history.replaceState({}, '', url);
-        } catch (err) {
-            if (err.name !== 'AbortError') {
-                console.error('Error buscando clientes:', err);
             }
-        } finally {
-            if (spinner) spinner.style.display = 'none';
+        });
+
+        if (kpiTotal) kpiTotal.textContent = visibles;
+        if (kpiConDeuda) kpiConDeuda.textContent = conDeuda;
+        if (kpiMontoDeuda) kpiMontoDeuda.textContent = formatearGs(totalDeuda);
+
+        if (sinResultados) {
+            sinResultados.style.display = (filas.length > 0 && visibles === 0) ? '' : 'none';
         }
     }
 
-    actualizarBotonLimpiar();
-
-    inputBuscar.addEventListener('input', function () {
-        actualizarBotonLimpiar();
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(function () {
-            cargarResultados(construirUrl(1));
-        }, 250);
-    });
-
-    inputBuscar.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            clearTimeout(timeoutId);
-            cargarResultados(construirUrl(1));
-        }
-    });
+    inputBuscar.addEventListener('input', filtrarClientes);
 
     if (checkboxDeuda) {
-        checkboxDeuda.addEventListener('change', function () {
-            clearTimeout(timeoutId);
-            cargarResultados(construirUrl(1));
-        });
+        checkboxDeuda.addEventListener('change', filtrarClientes);
     }
 
     if (btnLimpiar) {
         btnLimpiar.addEventListener('click', function () {
             inputBuscar.value = '';
-            actualizarBotonLimpiar();
-            clearTimeout(timeoutId);
-            cargarResultados(construirUrl(1));
+            filtrarClientes();
             inputBuscar.focus();
         });
     }
 
-    // Interceptar clics en la paginación para mantener navegación sin recarga
-    document.addEventListener('click', function (e) {
-        const link = e.target.closest('#clientes-paginacion a.page-link');
-        if (!link) return;
-        e.preventDefault();
-        cargarResultados(link.getAttribute('href'));
-    });
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            filtrarClientes();
+        });
+    }
 
-    form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        clearTimeout(timeoutId);
-        cargarResultados(construirUrl(1));
-    });
+    // Aplicar estado inicial si la URL ya traía ?buscar=... o ?solo_con_deuda=1
+    filtrarClientes();
 });

@@ -35,17 +35,10 @@ def _contexto_lista(request, form_modal=None, modal_activo=None, objeto_editar=N
     if solo_con_deuda:
         clientes_qs = clientes_qs.filter(deuda__gt=0)
 
-    # --- KPIs (se calculan sobre el queryset filtrado) ---
-    totales = clientes_qs.aggregate(
-        total=Count('id'),
-        con_deuda=Count('id', filter=Q(deuda__gt=0)),
-        monto_deuda=Sum('deuda', filter=Q(deuda__gt=0))
-    )
-
-    # --- PAGINACIÓN ---
-    paginator = Paginator(clientes_qs, 20)
-    page_number = request.GET.get('page', 1)
-    page_obj = paginator.get_page(page_number)
+    # --- KPIs (se calculan sobre el queryset completo para filtrado instantáneo en cliente) ---
+    clientes_lista = list(clientes_qs)
+    clientes_con_deuda = sum(1 for c in clientes_lista if c.deuda > 0)
+    monto_total_deuda = sum((c.deuda for c in clientes_lista if c.deuda > 0), Decimal('0.00'))
 
     # --- MANEJO DE ERRORES DE ELIMINACIÓN ---
     error_eliminar = None
@@ -73,11 +66,11 @@ def _contexto_lista(request, form_modal=None, modal_activo=None, objeto_editar=N
                 pass
 
     return {
-        'clientes': page_obj.object_list,
-        'page_obj': page_obj,
-        'total_clientes': totales['total'] or 0,
-        'clientes_con_deuda': totales['con_deuda'] or 0,
-        'monto_total_deuda': totales['monto_deuda'] or Decimal('0.00'),
+        'clientes': clientes_lista,
+        'page_obj': None,
+        'total_clientes': len(clientes_lista),
+        'clientes_con_deuda': clientes_con_deuda,
+        'monto_total_deuda': monto_total_deuda,
         'error_eliminar': error_eliminar,
         'modal_activo': modal_activo,
         'form_modal': form_modal,
