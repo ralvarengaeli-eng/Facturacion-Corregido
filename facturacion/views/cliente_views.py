@@ -232,9 +232,69 @@ def cliente_delete(request, pk):
     return redirect('cliente_list')
 
 
+def _fmt_gs(valor):
+    return f"Gs. {round(Decimal(str(valor or 0))):,}".replace(',', '.')
+
+
+def _serializar_historial_pagos(cliente, es_superuser=False, limite=30):
+    pagos = (
+        cliente.pagos
+        .select_related('venta', 'registrado_por')
+        .prefetch_related('venta__detalles__producto', 'venta__items_manuales')
+        .order_by('-fecha')[:limite]
+    )
+    resultado = []
+    for p in pagos:
+        venta_info = None
+        if p.venta:
+            items = [f"{d.cantidad}x {d.producto.nombre}" for d in p.venta.detalles.all()]
+            items += [f"1x {m.descripcion}" for m in p.venta.items_manuales.all()]
+            venta_info = {
+                'id': p.venta.id,
+                'fecha': timezone.localtime(p.venta.fecha).strftime('%d/%m/%Y %H:%M'),
+                'total': float(p.venta.total),
+                'total_fmt': _fmt_gs(p.venta.total),
+                'productos': ', '.join(items) if items else 'Sin ítems',
+            }
+        resultado.append({
+            'id': p.id,
+            'fecha': timezone.localtime(p.fecha).strftime('%d/%m/%Y %H:%M'),
+            'monto': float(p.monto),
+            'monto_fmt': _fmt_gs(p.monto),
+            'forma_pago': p.forma_pago,
+            'forma_pago_display': p.get_forma_pago_display(),
+            'registrado_por': p.registrado_por.get_username() if p.registrado_por else '-',
+            'observacion': p.observacion or '',
+            'venta': venta_info,
+            'puede_anular': es_superuser,
+        })
+    return resultado
+
+
+@login_required(login_url='login')
+def pagar_deuda_datos_api(request, cliente_id):
+    """Devuelve datos del cliente y su historial de pagos con detalle de ventas."""
+    cliente = get_object_or_404(Cliente, pk=cliente_id)
+    historial = _serializar_historial_pagos(cliente, es_superuser=request.user.is_superuser)
+    return JsonResponse({
+        'ok': True,
+        'cliente': {
+            'id': cliente.id,
+            'nombre': cliente.nombre,
+            'nombre_local': cliente.nombre_local or '',
+            'telefono': cliente.telefono or '',
+            'tipo_pago': cliente.tipo_pago or 'CONTADO',
+            'deuda': float(cliente.deuda),
+            'deuda_fmt': _fmt_gs(cliente.deuda),
+        },
+        'historial': historial,
+    })
+
+
 @login_required(login_url='login')
 def pagar_deuda(request, cliente_id):
     cliente = get_object_or_404(Cliente, pk=cliente_id)
+    es_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
 
     next_url = request.GET.get('next') or request.POST.get('next') or ''
     if next_url and not url_has_allowed_host_and_scheme(
@@ -253,11 +313,19 @@ def pagar_deuda(request, cliente_id):
                 forma_pago = 'EFECTIVO'
 
             if monto_pago > cliente.deuda and cliente.tipo_pago != 'CREDITO':
-                messages.error(
-                    request,
-                    f'El monto (Gs. {monto_pago:,.0f}) supera la deuda actual '
-                    f'(Gs. {cliente.deuda:,.0f}). Solo los clientes con '
+                msg = (
+                    f'El monto ({_fmt_gs(monto_pago)}) supera la deuda actual '
+                    f'({_fmt_gs(cliente.deuda)}). Solo los clientes con '
                     f'preferencia "Crédito" pueden tener saldo a favor.'
+                )
+                if es_ajax:
+                    return JsonResponse({'ok': False, 'error': msg}, status=400)
+                messages.error(request, msg)
+                historial_pagos = (
+                    cliente.pagos
+                    .select_related('venta', 'registrado_por')
+                    .prefetch_related('venta__detalles__producto', 'venta__items_manuales')
+                    .order_by('-fecha')
                 )
                 return render(
                     request,
@@ -265,11 +333,12 @@ def pagar_deuda(request, cliente_id):
                     {
                         'cliente': cliente,
                         'form': form,
-                        'historial_pagos': cliente.pagos.all().order_by('-fecha'),
+                        'historial_pagos': historial_pagos,
                         'next': next_url,
                     },
                 )
 
+            deuda_anterior = cliente.deuda
             with transaction.atomic():
                 pagos_creados = aplicar_pago_fifo(
                     cliente, monto_pago, request.user, forma_pago,
@@ -282,18 +351,89 @@ def pagar_deuda(request, cliente_id):
                     cliente, monto_pago, forma_pago, request.user, pagos_creados
                 )
 
+            if es_ajax:
+                # Detalle FIFO de pagos aplicados
+                pagos_ids = [p.id for p in pagos_creados]
+                pagos_detallados = (
+                    PagoDeuda.objects.filter(id__in=pagos_ids)
+                    .select_related('venta')
+                    .prefetch_related('venta__detalles__producto', 'venta__items_manuales')
+                    .order_by('id')
+                )
+                aplicaciones = []
+                for p in pagos_detallados:
+                    if p.venta:
+                        items = [f"{d.cantidad}x {d.producto.nombre}" for d in p.venta.detalles.all()]
+                        items += [f"1x {m.descripcion}" for m in p.venta.items_manuales.all()]
+                        aplicaciones.append({
+                            'tipo': 'venta',
+                            'venta_id': p.venta.id,
+                            'venta_fecha': timezone.localtime(p.venta.fecha).strftime('%d/%m/%Y %H:%M'),
+                            'productos': ', '.join(items) if items else 'Sin ítems',
+                            'monto_fmt': _fmt_gs(p.monto),
+                            'observacion': '',
+                        })
+                    else:
+                        aplicaciones.append({
+                            'tipo': 'saldo_favor',
+                            'venta_id': None,
+                            'venta_fecha': '',
+                            'productos': '',
+                            'monto_fmt': _fmt_gs(p.monto),
+                            'observacion': p.observacion or 'Saldo a favor',
+                        })
+
+                return JsonResponse({
+                    'ok': True,
+                    'mensaje': f'Pago de {_fmt_gs(monto_pago)} registrado para {cliente.nombre}.',
+                    'pago': {
+                        'monto': float(monto_pago),
+                        'monto_fmt': _fmt_gs(monto_pago),
+                        'forma_pago': forma_pago,
+                        'forma_pago_display': dict(PagoDeuda.FORMA_PAGO_CHOICES).get(forma_pago, forma_pago),
+                        'fecha': timezone.localtime().strftime('%d/%m/%Y %H:%M'),
+                        'registrado_por': request.user.get_username(),
+                        'deuda_anterior_fmt': _fmt_gs(deuda_anterior),
+                        'deuda_nueva': float(cliente.deuda),
+                        'deuda_nueva_fmt': _fmt_gs(cliente.deuda),
+                        'aplicaciones': aplicaciones,
+                    },
+                    'cliente': {
+                        'id': cliente.id,
+                        'nombre': cliente.nombre,
+                        'nombre_local': cliente.nombre_local or '',
+                        'telefono': cliente.telefono or '',
+                        'deuda': float(cliente.deuda),
+                        'deuda_fmt': _fmt_gs(cliente.deuda),
+                    },
+                    'historial': _serializar_historial_pagos(cliente, es_superuser=request.user.is_superuser),
+                })
+
             messages.success(
                 request,
-                f'Pago de Gs. {monto_pago:,.0f} registrado para {cliente.nombre}.'
+                f'Pago de {_fmt_gs(monto_pago)} registrado para {cliente.nombre}.'
             )
 
             if next_url:
                 return redirect(next_url)
             return redirect('informes_deudas')
+        elif es_ajax:
+            errores = []
+            for lista in form.errors.values():
+                errores.extend([str(e) for e in lista])
+            return JsonResponse({
+                'ok': False,
+                'error': ' '.join(errores) or 'Ingresá un monto válido.',
+            }, status=400)
     else:
         form = PagoDeudaForm(cliente=cliente)
 
-    historial_pagos = cliente.pagos.all().order_by('-fecha')
+    historial_pagos = (
+        cliente.pagos
+        .select_related('venta', 'registrado_por')
+        .prefetch_related('venta__detalles__producto', 'venta__items_manuales')
+        .order_by('-fecha')
+    )
     return render(request, 'facturacion/clientes/cliente_pagar_deuda.html', {
         'cliente': cliente,
         'form': form,
@@ -307,6 +447,7 @@ def anular_pago(request, pago_id):
     """Anula un pago de deuda individual (solo superusuarios, POST).
     Restaura la deuda del cliente, marca como anulado el MovimientoCaja vinculado
     y elimina el registro PagoDeuda."""
+    es_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
     pago = get_object_or_404(PagoDeuda.objects.select_related('cliente'), pk=pago_id)
     cliente = pago.cliente
 
@@ -323,10 +464,15 @@ def anular_pago(request, pago_id):
         redirect_url = f"{redirect_url}?next={quote(next_url)}"
 
     if not request.user.is_superuser:
-        messages.error(request, 'Solo un administrador puede anular pagos registrados.')
+        msg = 'Solo un administrador puede anular pagos registrados.'
+        if es_ajax:
+            return JsonResponse({'ok': False, 'error': msg}, status=403)
+        messages.error(request, msg)
         return redirect(redirect_url)
 
     if request.method != 'POST':
+        if es_ajax:
+            return JsonResponse({'ok': False, 'error': 'Método no permitido.'}, status=405)
         return redirect(redirect_url)
 
     monto = pago.monto
@@ -339,11 +485,22 @@ def anular_pago(request, pago_id):
         )
         Cliente.objects.filter(pk=cliente.pk).update(deuda=F('deuda') + monto)
         pago.delete()
+        cliente.refresh_from_db(fields=['deuda'])
 
-    messages.success(
-        request,
-        f'Pago de Gs. {monto:,.0f} anulado. Se restauró la deuda de {cliente.nombre}.'
-    )
+    msg = f'Pago de {_fmt_gs(monto)} anulado. Se restauró la deuda de {cliente.nombre}.'
+    if es_ajax:
+        return JsonResponse({
+            'ok': True,
+            'mensaje': msg,
+            'cliente': {
+                'id': cliente.id,
+                'deuda': float(cliente.deuda),
+                'deuda_fmt': _fmt_gs(cliente.deuda),
+            },
+            'historial': _serializar_historial_pagos(cliente, es_superuser=request.user.is_superuser),
+        })
+
+    messages.success(request, msg)
     return redirect(redirect_url)
 
 

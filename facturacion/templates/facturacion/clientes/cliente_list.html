@@ -134,6 +134,12 @@
                             {% endif %}
                         </td>
                         <td class="text-center text-nowrap">
+                            {% if c.deuda > 0 %}
+                            <button type="button" class="btn btn-success btn-sm fw-bold"
+                                    data-pagar-deuda-cliente-id="{{ c.pk }}" title="Cobrar deuda">
+                                <i class="bi bi-cash-coin"></i>
+                            </button>
+                            {% endif %}
                             <button type="button" class="btn btn-info btn-sm fw-bold text-white"
                                     data-bs-toggle="modal" data-bs-target="#modalHistorialVentas"
                                     data-id="{{ c.pk }}" title="Ver historial de ventas">

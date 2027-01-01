@@ -188,6 +188,7 @@
      MODALES DE CAJA (partial)
      ============================================================ -->
 {% include 'facturacion/caja/caja_modal.html' %}
+{% include 'facturacion/clientes/_modal_pagar_deuda.html' %}
 
 <!-- ============================================================
      CONFIGURACIÓN GLOBAL (datos para los JS)
@@ -222,6 +223,7 @@
 <script src="{% static 'facturacion/js/toasts.js' %}?v=1"></script>
 <script src="{% static 'facturacion/js/atajos.js' %}?v=3"></script>
 <script src="{% static 'facturacion/js/caja_modal.js' %}?v=1"></script>
+<script src="{% static 'facturacion/js/pagar_deuda_modal.js' %}?v=1"></script>
 {% endif %}
 
 <!-- ============================================================

@@ -21,6 +21,7 @@ urlpatterns = [
     path('clientes/<int:pk>/editar/', views.cliente_update, name='cliente_update'),
     path('clientes/<int:pk>/eliminar/', views.cliente_delete, name='cliente_delete'),
     path('clientes/pagar/<int:cliente_id>/', views.pagar_deuda, name='pagar_deuda'),
+    path('clientes/pagar/<int:cliente_id>/datos/', views.pagar_deuda_datos_api, name='pagar_deuda_datos_api'),
     path('pagos/<int:pago_id>/anular/', views.anular_pago, name='anular_pago'),
     path('clientes/<int:cliente_id>/historial/', views.cliente_historial_ventas_api, name='cliente_historial_ventas_api'),
 

@@ -1,0 +1,167 @@
+<!-- ============================================================
+     MODAL GLOBAL: PAGAR DEUDA (con detalle FIFO e historial)
+     Se dispara con cualquier botón que tenga data-pagar-deuda-cliente-id="{{ c.id }}"
+     ============================================================ -->
+<div class="modal fade" id="modalPagarDeuda" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content crud-modal">
+      <div class="modal-header border-0 pb-2">
+        <div class="min-w-0">
+          <h4 class="modal-title mb-0">
+            <i class="bi bi-cash-coin text-warning"></i>
+            <span id="pd-titulo-cliente">Cobrar deuda</span>
+          </h4>
+          <div class="small texto-secundario text-truncate" id="pd-subtitulo-local"></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+
+      <div class="modal-body pt-2">
+        <!-- Estado de carga -->
+        <div id="pd-loading" class="text-center py-5">
+          <div class="spinner-border text-warning" role="status"></div>
+          <div class="texto-secundario small mt-2">Cargando deuda e historial…</div>
+        </div>
+
+        <!-- Contenido principal -->
+        <div id="pd-contenido" style="display: none;">
+          <!-- Banner de deuda actual -->
+          <div class="d-flex justify-content-between align-items-center p-3 rounded mb-3 flex-wrap gap-2"
+               style="background: rgba(211, 47, 47, 0.12); border: 1px solid rgba(211, 47, 47, 0.45);">
+            <div>
+              <div class="small texto-secundario text-uppercase fw-semibold">Deuda actual</div>
+              <div class="fs-3 fw-bold lh-1" id="pd-deuda-actual" style="color: #ff8a80;">Gs. 0</div>
+            </div>
+            <span class="badge bg-secondary" id="pd-badge-tipo-pago">CONTADO</span>
+          </div>
+
+          <!-- Pestañas -->
+          <ul class="nav nav-tabs mb-3" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="pd-tab-cobrar-btn"
+                      data-bs-toggle="tab" data-bs-target="#pd-tab-cobrar"
+                      type="button" role="tab">
+                <i class="bi bi-wallet2"></i> Cobrar
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="pd-tab-historial-btn"
+                      data-bs-toggle="tab" data-bs-target="#pd-tab-historial"
+                      type="button" role="tab">
+                <i class="bi bi-clock-history"></i> Historial
+                <span class="badge bg-secondary ms-1" id="pd-historial-count">0</span>
+              </button>
+            </li>
+          </ul>
+
+          <div class="tab-content">
+            <!-- TAB 1: COBRAR -->
+            <div class="tab-pane fade show active" id="pd-tab-cobrar" role="tabpanel">
+              <div id="pd-error" class="alert alert-danger py-2 small" style="display: none;"></div>
+
+              <!-- Formulario de cobro -->
+              <form id="pd-form">
+                <div class="mb-3">
+                  <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
+                    <label for="pd-input-monto" class="form-label fw-bold mb-0">Monto a abonar (Gs.)</label>
+                    <div class="d-flex gap-1">
+                      <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" id="pd-btn-50">50%</button>
+                      <button type="button" class="btn btn-outline-success btn-sm py-0 px-2" id="pd-btn-todo">Todo</button>
+                    </div>
+                  </div>
+                  <input type="number" id="pd-input-monto" name="monto"
+                         class="form-control form-control-lg fw-bold"
+                         placeholder="0" min="1" step="any" inputmode="numeric" required>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label fw-bold mb-2">Forma de pago</label>
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <input type="radio" class="btn-check" name="forma_pago" id="pd-fp-efectivo" value="EFECTIVO" checked>
+                      <label class="btn btn-outline-secondary w-100 fw-bold py-2" for="pd-fp-efectivo">
+                        <i class="bi bi-cash"></i> Efectivo
+                      </label>
+                    </div>
+                    <div class="col-6">
+                      <input type="radio" class="btn-check" name="forma_pago" id="pd-fp-transf" value="TRANSFERENCIA">
+                      <label class="btn btn-outline-secondary w-100 fw-bold py-2" for="pd-fp-transf">
+                        <i class="bi bi-bank"></i> Transferencia
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <button type="submit" id="pd-btn-submit" class="btn btn-success btn-lg w-100 fw-bold">
+                  <i class="bi bi-check-circle"></i> Registrar pago
+                </button>
+              </form>
+
+              <!-- Comprobante / Detalle del pago recién registrado -->
+              <div id="pd-recibo" style="display: none;">
+                <div class="alert alert-success mb-3">
+                  <div class="d-flex align-items-center gap-2 mb-1">
+                    <i class="bi bi-check-circle-fill fs-5"></i>
+                    <strong>¡Pago registrado correctamente!</strong>
+                  </div>
+                  <div class="small" id="pd-recibo-fecha"></div>
+                </div>
+
+                <div class="p-3 rounded mb-3" style="background: var(--color-superficie-alt); border: 1px solid var(--color-borde);">
+                  <div class="d-flex justify-content-between mb-2">
+                    <span class="texto-secundario">Monto abonado</span>
+                    <strong class="text-success fs-5" id="pd-recibo-monto">Gs. 0</strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-1 small">
+                    <span class="texto-secundario">Forma de pago</span>
+                    <strong id="pd-recibo-forma">-</strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-1 small">
+                    <span class="texto-secundario">Registrado por</span>
+                    <strong id="pd-recibo-usuario">-</strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-1 small">
+                    <span class="texto-secundario">Deuda anterior</span>
+                    <span id="pd-recibo-anterior">-</span>
+                  </div>
+                  <div class="d-flex justify-content-between pt-2 mt-2 border-top border-secondary">
+                    <span class="fw-bold">Saldo restante</span>
+                    <strong class="text-warning" id="pd-recibo-nueva">Gs. 0</strong>
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <div class="small fw-bold text-uppercase texto-secundario mb-2">
+                    <i class="bi bi-list-check text-warning"></i> Detalle de aplicación (FIFO)
+                  </div>
+                  <div id="pd-recibo-aplicaciones" class="d-flex flex-column gap-2"></div>
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap">
+                  <a href="#" id="pd-btn-whatsapp" target="_blank" rel="noopener"
+                     class="btn btn-success fw-bold flex-grow-1" style="display: none;">
+                    <i class="bi bi-whatsapp"></i> Enviar comprobante
+                  </a>
+                  <button type="button" class="btn btn-outline-warning fw-bold flex-grow-1" id="pd-btn-otro-pago">
+                    <i class="bi bi-plus-circle"></i> Otro pago
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: HISTORIAL -->
+            <div class="tab-pane fade" id="pd-tab-historial" role="tabpanel">
+              <div id="pd-historial-lista" class="d-flex flex-column gap-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer border-0 pt-1">
+        <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">
+          <i class="bi bi-x-circle"></i> Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

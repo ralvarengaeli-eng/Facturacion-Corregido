@@ -147,11 +147,12 @@
                         </td>
                         <td class="text-center text-nowrap">
                             {% if c.deuda > 0 %}
-                                <a href="{% url 'pagar_deuda' c.id %}?next={% url 'informes_deudas' %}"
-                                   class="btn btn-info btn-sm fw-bold text-white"
-                                   title="Cobrar / Abonar deuda">
+                                <button type="button"
+                                        class="btn btn-info btn-sm fw-bold text-white"
+                                        data-pagar-deuda-cliente-id="{{ c.id }}"
+                                        title="Cobrar / Abonar deuda">
                                     <i class="bi bi-cash-coin"></i> Pagar
-                                </a>
+                                </button>
                                 <a href="{% url 'informe_deuda_cliente_pdf' c.id %}"
                                    class="btn btn-outline-danger btn-sm fw-bold"
                                    target="_blank"
