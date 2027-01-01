@@ -505,6 +505,52 @@ def anular_pago(request, pago_id):
 
 
 @login_required(login_url='login')
+def cliente_perfil(request, cliente_id):
+    """Perfil completo del cliente con todas sus compras, pagos y KPIs."""
+    cliente = get_object_or_404(Cliente, pk=cliente_id)
+
+    ventas = list(
+        Venta.objects
+        .filter(cliente=cliente)
+        .prefetch_related('detalles__producto', 'items_manuales', 'pagos')
+        .order_by('-fecha')
+    )
+    pagos = list(
+        cliente.pagos
+        .select_related('venta', 'registrado_por')
+        .prefetch_related('venta__detalles__producto', 'venta__items_manuales')
+        .order_by('-fecha')
+    )
+
+    ventas_vigentes = [v for v in ventas if not v.anulada]
+    total_comprado = sum((v.total for v in ventas_vigentes), Decimal('0.00'))
+    total_pagado = sum((p.monto for p in pagos), Decimal('0.00'))
+
+    # Enriquecer cada venta con un resumen legible de productos
+    ventas_con_detalle = []
+    for v in ventas:
+        items = [f"{d.cantidad}x {d.producto.nombre}" for d in v.detalles.all()]
+        items += [f"1x {m.descripcion} (manual)" for m in v.items_manuales.all()]
+        pagado_venta = sum((p.monto for p in v.pagos.all()), Decimal('0.00'))
+        ventas_con_detalle.append({
+            'venta': v,
+            'productos': ', '.join(items) if items else 'Sin ítems',
+            'pagado': pagado_venta,
+            'saldo': max(Decimal('0.00'), v.total - pagado_venta) if v.forma_pago == 'CREDITO' and not v.anulada else Decimal('0.00'),
+        })
+
+    return render(request, 'facturacion/clientes/cliente_perfil.html', {
+        'cliente': cliente,
+        'ventas_detalle': ventas_con_detalle,
+        'pagos': pagos,
+        'cantidad_compras': len(ventas_vigentes),
+        'cantidad_anuladas': len(ventas) - len(ventas_vigentes),
+        'total_comprado': total_comprado,
+        'total_pagado': total_pagado,
+    })
+
+
+@login_required(login_url='login')
 def cliente_historial_ventas_api(request, cliente_id):
     """Devuelve el historial de ventas del cliente en JSON para el modal."""
     cliente = get_object_or_404(Cliente, pk=cliente_id)

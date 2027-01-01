@@ -105,7 +105,11 @@
                         data-telefono="{{ c.telefono|default:'' }}"
                         data-deuda="{{ c.deuda|floatformat:0 }}">
                         
-                        <td>{{ c.nombre }}</td>
+                        <td>
+                            <a href="{% url 'cliente_perfil' c.pk %}" class="text-decoration-none text-reset fw-semibold" title="Ver perfil y compras">
+                                {{ c.nombre }}
+                            </a>
+                        </td>
                         <td>{{ c.nombre_local|default:"-" }}</td>
                         <td>{{ c.telefono|default:"-" }}</td>
                         <td>

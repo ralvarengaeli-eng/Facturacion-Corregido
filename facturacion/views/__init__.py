@@ -2,7 +2,7 @@ from .auth_views import custom_login, custom_logout
 from .dashboard_views import dashboard
 from .cliente_views import (
     cliente_list, cliente_create, cliente_update, cliente_delete,
-    pagar_deuda, pagar_deuda_datos_api, anular_pago, cliente_historial_ventas_api,
+    pagar_deuda, pagar_deuda_datos_api, anular_pago, cliente_perfil, cliente_historial_ventas_api,
 )
 from .producto_views import (
     producto_list, producto_create, producto_update, producto_delete,

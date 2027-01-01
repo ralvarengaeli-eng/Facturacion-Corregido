@@ -1,0 +1,260 @@
+{% extends 'facturacion/base.html' %}
+{% load formato_gs %}
+
+{% block content %}
+<div class="mt-2 mt-md-4">
+    <!-- Encabezado del perfil -->
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+        <div class="min-w-0">
+            <a href="javascript:history.back()" class="small texto-secundario text-decoration-none d-inline-block mb-1">
+                <i class="bi bi-arrow-left"></i> Volver
+            </a>
+            <h2 class="mb-1 d-flex align-items-center gap-2 flex-wrap">
+                <i class="bi bi-person-circle text-warning"></i>
+                <span>{{ cliente.nombre }}</span>
+                {% if cliente.deuda > 0 %}
+                    <span class="badge badge-deudor fs-6">DEUDOR</span>
+                {% elif cliente.deuda < 0 %}
+                    <span class="badge bg-info text-dark fs-6">SALDO A FAVOR</span>
+                {% else %}
+                    <span class="badge badge-al-dia fs-6">AL DÍA</span>
+                {% endif %}
+            </h2>
+            <div class="d-flex flex-wrap gap-3 small texto-secundario">
+                {% if cliente.nombre_local %}
+                    <span><i class="bi bi-shop text-warning"></i> {{ cliente.nombre_local }}</span>
+                {% endif %}
+                {% if cliente.telefono %}
+                    <span><i class="bi bi-telephone text-warning"></i> {{ cliente.telefono }}</span>
+                {% endif %}
+                <span><i class="bi bi-credit-card text-warning"></i> {{ cliente.get_tipo_pago_display|default:"Contado" }}</span>
+                {% if cliente.tipo_pago == 'CREDITO' and cliente.frecuencia_pago %}
+                    <span><i class="bi bi-calendar-week text-warning"></i> {{ cliente.get_frecuencia_pago_display }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            {% if cliente.deuda > 0 %}
+                <button type="button" class="btn btn-success fw-bold"
+                        data-pagar-deuda-cliente-id="{{ cliente.id }}">
+                    <i class="bi bi-cash-coin"></i> Cobrar deuda
+                </button>
+                <a href="{% url 'informe_deuda_cliente_pdf' cliente.id %}"
+                   class="btn btn-outline-danger fw-bold" target="_blank">
+                    <i class="bi bi-file-earmark-pdf"></i> PDF
+                </a>
+            {% endif %}
+            {% if cliente.telefono %}{% with wa_num=cliente.telefono|wa_py %}{% if wa_num %}
+                <a href="https://wa.me/{{ wa_num }}{% if cliente.deuda > 0 %}?text=Hola%20{{ cliente.nombre|urlencode }}%2C%20te%20recordamos%20tu%20saldo%20pendiente%20en%20Comedor%20A.R.M.%20de%20{{ cliente.deuda|gs|urlencode }}.%20%C2%A1Gracias%21{% endif %}"
+                   class="btn btn-outline-success fw-bold" target="_blank" rel="noopener"
+                   title="Abrir chat de WhatsApp">
+                    <i class="bi bi-whatsapp"></i> WhatsApp
+                </a>
+            {% endif %}{% endwith %}{% endif %}
+        </div>
+    </div>
+
+    <!-- KPIs del cliente -->
+    <div class="row g-2 g-md-3 mb-4">
+        <div class="col-6 col-md-4">
+            <div class="card card-kpi p-3 h-100">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="kpi-icono"><i class="bi bi-exclamation-circle"></i></div>
+                    <div>
+                        <div class="kpi-valor" style="color: {% if cliente.deuda > 0 %}#ff8a80{% elif cliente.deuda < 0 %}#4fc3f7{% else %}#4CAF50{% endif %};">
+                            {{ cliente.deuda|gs }}
+                        </div>
+                        <div class="kpi-label">Deuda actual</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="card card-kpi p-3 h-100">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="kpi-icono kpi-icono-warning"><i class="bi bi-bag-check"></i></div>
+                    <div>
+                        <div class="kpi-valor">{{ cantidad_compras }}</div>
+                        <div class="kpi-label">
+                            Compras vigentes
+                            {% if cantidad_anuladas > 0 %}
+                                <span class="d-block small texto-secundario">({{ cantidad_anuladas }} anulada{{ cantidad_anuladas|pluralize:"s" }})</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="card card-kpi p-3 h-100">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="kpi-icono kpi-icono-success"><i class="bi bi-cash-stack"></i></div>
+                    <div>
+                        <div class="kpi-valor text-cobrado">{{ total_comprado|gs }}</div>
+                        <div class="kpi-label">Total comprado</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pestañas: Compras y Pagos -->
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="perfil-tab-compras-btn"
+                    data-bs-toggle="tab" data-bs-target="#perfil-tab-compras"
+                    type="button" role="tab">
+                <i class="bi bi-receipt"></i> Compras
+                <span class="badge bg-secondary ms-1">{{ ventas_detalle|length }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="perfil-tab-pagos-btn"
+                    data-bs-toggle="tab" data-bs-target="#perfil-tab-pagos"
+                    type="button" role="tab">
+                <i class="bi bi-wallet2"></i> Pagos
+                <span class="badge bg-secondary ms-1">{{ pagos|length }}</span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- TAB: COMPRAS -->
+        <div class="tab-pane fade show active" id="perfil-tab-compras" role="tabpanel">
+            <!-- Escritorio: tabla -->
+            <div class="tabla-local d-none d-md-block">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 90px;"># Venta</th>
+                                <th style="width: 150px;">Fecha</th>
+                                <th>Productos</th>
+                                <th style="width: 130px;">Pago</th>
+                                <th style="width: 120px;">Estado</th>
+                                <th class="text-end" style="width: 140px;">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in ventas_detalle %}
+                            {% with v=item.venta %}
+                            <tr {% if v.anulada %}class="opacity-75"{% endif %}>
+                                <td class="fw-bold text-warning">
+                                    #{{ v.id }}
+                                    {% if v.anulada %}
+                                        <span class="badge bg-danger d-block mt-1" style="width: fit-content;">ANULADA</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-nowrap small">{{ v.fecha|date:"d/m/Y H:i" }}</td>
+                                <td class="small">{{ item.productos }}</td>
+                                <td>{{ v.get_forma_pago_display }}</td>
+                                <td>
+                                    {% if v.anulada %}
+                                        <span class="badge bg-danger">Anulada</span>
+                                    {% elif item.saldo > 0 %}
+                                        <span class="badge bg-warning text-dark">Debe {{ item.saldo|gs }}</span>
+                                    {% elif v.estado == 'PENDIENTE' %}
+                                        <span class="badge bg-warning text-dark">{{ v.get_estado_display }}</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Pagada</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end fw-bold text-nowrap">{{ v.total|gs }}</td>
+                            </tr>
+                            {% endwith %}
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 texto-secundario">
+                                    Este cliente todavía no tiene compras registradas.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Móvil: tarjetas táctiles -->
+            <div class="d-md-none d-flex flex-column gap-2">
+                {% for item in ventas_detalle %}
+                {% with v=item.venta %}
+                <div class="venta-mobile-card {% if v.anulada %}opacity-75{% endif %}" style="cursor: default;">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <div>
+                            <span class="fw-bold text-warning">#{{ v.id }}</span>
+                            <span class="small texto-secundario ms-1">{{ v.fecha|date:"d/m/Y H:i" }}</span>
+                        </div>
+                        <div class="fw-bold text-success text-nowrap">{{ v.total|gs }}</div>
+                    </div>
+                    <div class="small mb-2" style="color: var(--color-texto);">{{ item.productos }}</div>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 small">
+                        <span class="texto-secundario">{{ v.get_forma_pago_display }}</span>
+                        {% if v.anulada %}
+                            <span class="badge bg-danger">ANULADA</span>
+                        {% elif item.saldo > 0 %}
+                            <span class="badge bg-warning text-dark">Debe {{ item.saldo|gs }}</span>
+                        {% elif v.estado == 'PENDIENTE' %}
+                            <span class="badge bg-warning text-dark">{{ v.get_estado_display }}</span>
+                        {% else %}
+                            <span class="badge bg-success">Pagada</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endwith %}
+                {% empty %}
+                <div class="card p-4 text-center texto-secundario border-0">
+                    Este cliente todavía no tiene compras registradas.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- TAB: PAGOS -->
+        <div class="tab-pane fade" id="perfil-tab-pagos" role="tabpanel">
+            <div class="d-flex flex-column gap-2">
+                {% for pago in pagos %}
+                <div class="p-3 rounded" style="background: var(--color-superficie); border: 1px solid var(--color-borde);">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-bold text-success fs-6">{{ pago.monto|gs }}</div>
+                            <div class="small texto-secundario">
+                                <i class="bi bi-calendar3"></i> {{ pago.fecha|date:"d/m/Y H:i" }}
+                                {% if pago.registrado_por %} · por {{ pago.registrado_por.username }}{% endif %}
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-secondary">{{ pago.get_forma_pago_display }}</span>
+                            {% if user.is_superuser %}
+                                <form method="POST" action="{% url 'anular_pago' pago.id %}" class="d-inline"
+                                      onsubmit="return confirm('¿Seguro que querés anular este pago de {{ pago.monto|gs }}? Se restaurará a la deuda del cliente.');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{% url 'cliente_perfil' cliente.id %}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm px-2 py-0" title="Anular pago">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if pago.venta %}
+                        <div class="small mt-2 pt-2 border-top border-secondary texto-secundario">
+                            <span class="text-warning fw-semibold"><i class="bi bi-receipt"></i> Aplicado a Venta #{{ pago.venta.id }}</span>
+                            ({{ pago.venta.fecha|date:"d/m/Y H:i" }})
+                        </div>
+                    {% elif pago.observacion %}
+                        <div class="small mt-2 pt-2 border-top border-secondary text-info">
+                            <i class="bi bi-info-circle"></i> {{ pago.observacion }}
+                        </div>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <div class="card p-4 text-center texto-secundario border-0">
+                    No hay pagos registrados aún para este cliente.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

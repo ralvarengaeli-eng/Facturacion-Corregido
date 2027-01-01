@@ -121,10 +121,12 @@
                         data-telefono="{{ c.telefono|default:'' }}"
                         data-deuda="{{ c.deuda|floatformat:0 }}">
                         <td>
-                            <span class="nombre-cliente">{{ c.nombre }}</span>
-                            {% if c.nombre_local %}
-                                <span class="nombre-local">({{ c.nombre_local }})</span>
-                            {% endif %}
+                            <a href="{% url 'cliente_perfil' c.id %}" class="text-decoration-none" title="Ver perfil y compras">
+                                <span class="nombre-cliente">{{ c.nombre }}</span>
+                                {% if c.nombre_local %}
+                                    <span class="nombre-local">({{ c.nombre_local }})</span>
+                                {% endif %}
+                            </a>
                         </td>
                         <td class="text-end">
                             {% if c.deuda > 0 %}

@@ -23,6 +23,7 @@ urlpatterns = [
     path('clientes/pagar/<int:cliente_id>/', views.pagar_deuda, name='pagar_deuda'),
     path('clientes/pagar/<int:cliente_id>/datos/', views.pagar_deuda_datos_api, name='pagar_deuda_datos_api'),
     path('pagos/<int:pago_id>/anular/', views.anular_pago, name='anular_pago'),
+    path('clientes/<int:cliente_id>/perfil/', views.cliente_perfil, name='cliente_perfil'),
     path('clientes/<int:cliente_id>/historial/', views.cliente_historial_ventas_api, name='cliente_historial_ventas_api'),
 
     path('productos/', views.producto_list, name='producto_list'),
