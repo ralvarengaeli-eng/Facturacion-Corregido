@@ -42,6 +42,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const filas = document.querySelectorAll('tr.cliente-item-row');
+        const cards = document.querySelectorAll('.cliente-item-card');
+        const sinResultadosMovil = document.getElementById('clientes-sin-resultados-movil');
         let visibles = 0;
         let conDeuda = 0;
         let totalDeuda = 0;
@@ -66,12 +68,26 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
+        cards.forEach(function (card) {
+            const nombre = normalizar(card.dataset.nombre);
+            const local = normalizar(card.dataset.nombreLocal);
+            const tel = normalizar(card.dataset.telefono);
+            const deuda = parseFloat(card.dataset.deuda || '0') || 0;
+
+            const coincideTexto = !q || nombre.includes(q) || local.includes(q) || tel.includes(q);
+            const coincideDeuda = !soloDeuda || deuda > 0;
+            card.style.display = (coincideTexto && coincideDeuda) ? '' : 'none';
+        });
+
         if (kpiTotal) kpiTotal.textContent = visibles;
         if (kpiConDeuda) kpiConDeuda.textContent = conDeuda;
         if (kpiMontoDeuda) kpiMontoDeuda.textContent = formatearGs(totalDeuda);
 
         if (sinResultados) {
             sinResultados.style.display = (filas.length > 0 && visibles === 0) ? '' : 'none';
+        }
+        if (sinResultadosMovil) {
+            sinResultadosMovil.style.display = (cards.length > 0 && visibles === 0) ? 'block' : 'none';
         }
     }
 

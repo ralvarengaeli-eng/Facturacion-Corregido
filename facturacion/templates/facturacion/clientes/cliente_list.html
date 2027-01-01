@@ -42,32 +42,32 @@
   </div>
 </form>
 
-<!-- KPIs -->
-<div class="row g-3 mb-4" id="clientes-kpis">
-    <div class="col-md-4">
-        <div class="card card-kpi p-3">
+<!-- KPIs compactos -->
+<div class="row g-2 g-md-3 mb-3 mb-md-4" id="clientes-kpis">
+    <div class="col-6 col-md-4">
+        <div class="card card-kpi p-3 h-100">
             <div class="d-flex align-items-center gap-3">
                 <div class="kpi-icono"><i class="bi bi-people"></i></div>
                 <div>
                     <div class="kpi-valor" id="kpi-clientes-total">{{ total_clientes }}</div>
-                    <div class="kpi-label">Resultados encontrados</div>
+                    <div class="kpi-label">Clientes</div>
                 </div>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card card-kpi p-3">
+    <div class="col-6 col-md-4">
+        <div class="card card-kpi p-3 h-100">
             <div class="d-flex align-items-center gap-3">
                 <div class="kpi-icono"><i class="bi bi-exclamation-circle"></i></div>
                 <div>
                     <div class="kpi-valor" id="kpi-clientes-con-deuda">{{ clientes_con_deuda }}</div>
-                    <div class="kpi-label">Clientes con deuda</div>
+                    <div class="kpi-label">Con deuda</div>
                 </div>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card card-kpi p-3">
+    <div class="col-12 col-md-4">
+        <div class="card card-kpi p-3 h-100">
             <div class="d-flex align-items-center gap-3">
                 <div class="kpi-icono"><i class="bi bi-cash-stack"></i></div>
                 <div>
@@ -79,19 +79,16 @@
     </div>
 </div>
 
-<!-- Tabla de clientes -->
-<div class="tabla-local" id="clientes-tabla-wrapper">
+<!-- Vista ESCRITORIO: tabla limpia y minimalista -->
+<div class="tabla-local d-none d-md-block" id="clientes-tabla-wrapper">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>Nombre</th>
-                    <th>Local</th>
-                    <th>Teléfono</th>
-                    <th>Frecuencia</th>
-                    <th>Estado de Deuda</th>
-                    <th>Saldo Deudor</th>
-                    <th class="text-center" style="width: 180px;">Acciones</th>
+                    <th>Cliente</th>
+                    <th style="width: 150px;">Estado</th>
+                    <th class="text-end" style="width: 160px;">Saldo</th>
+                    <th class="text-center" style="width: 155px;">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -104,75 +101,117 @@
                         data-frecuencia-pago="{{ c.frecuencia_pago|default:'' }}"
                         data-telefono="{{ c.telefono|default:'' }}"
                         data-deuda="{{ c.deuda|floatformat:0 }}">
-                        
                         <td>
-                            <a href="{% url 'cliente_perfil' c.pk %}" class="text-decoration-none text-reset fw-semibold" title="Ver perfil y compras">
-                                {{ c.nombre }}
+                            <a href="{% url 'cliente_perfil' c.pk %}" class="text-decoration-none" title="Ver perfil y compras">
+                                <span class="nombre-cliente">{{ c.nombre }}</span>
+                                {% if c.nombre_local %}
+                                    <span class="nombre-local">({{ c.nombre_local }})</span>
+                                {% endif %}
                             </a>
-                        </td>
-                        <td>{{ c.nombre_local|default:"-" }}</td>
-                        <td>{{ c.telefono|default:"-" }}</td>
-                        <td>
-                            {% if c.tipo_pago == 'CREDITO' %}
-                                <span class="badge bg-secondary">{{ c.get_frecuencia_pago_display }}</span>
-                            {% else %}
-                                <span class="texto-secundario">-</span>
-                            {% endif %}
                         </td>
                         <td>
                             {% if c.deuda > 0 %}
                                 <span class="badge badge-deudor">DEUDOR</span>
                             {% elif c.deuda < 0 %}
-                                <span class="badge bg-info text-dark">SALDO A FAVOR</span>
+                                <span class="badge bg-info text-dark">A FAVOR</span>
                             {% else %}
-                                <span class="badge badge-al-dia">SIN DEUDA</span>
+                                <span class="badge badge-al-dia">AL DÍA</span>
                             {% endif %}
                         </td>
-                        <td class="fw-bold text-nowrap">
+                        <td class="fw-bold text-end text-nowrap">
                             {% if c.deuda > 0 %}
-                                {{ c.deuda|gs }}
+                                <span class="deuda-valor">{{ c.deuda|gs }}</span>
                             {% elif c.deuda < 0 %}
                                 <span class="text-info">{{ c.deuda|gs }}</span>
                             {% else %}
-                                Gs. 0
+                                <span class="texto-secundario">Gs. 0</span>
                             {% endif %}
                         </td>
                         <td class="text-center text-nowrap">
-                            {% if c.deuda > 0 %}
-                            <button type="button" class="btn btn-success btn-sm fw-bold"
-                                    data-pagar-deuda-cliente-id="{{ c.pk }}" title="Cobrar deuda">
-                                <i class="bi bi-cash-coin"></i>
-                            </button>
-                            {% endif %}
-                            <button type="button" class="btn btn-info btn-sm fw-bold text-white"
-                                    data-bs-toggle="modal" data-bs-target="#modalHistorialVentas"
-                                    data-id="{{ c.pk }}" title="Ver historial de ventas">
-                                <i class="bi bi-clock-history"></i>
-                            </button>
-                            <button type="button" class="btn btn-warning btn-sm fw-bold"
-                                    data-bs-toggle="modal" data-bs-target="#modalCliente"
-                                    data-modo="editar" data-id="{{ c.pk }}" title="Editar">
-                                <i class="bi bi-pencil"></i>
-                            </button>
-                            <button type="button" class="btn btn-danger btn-sm fw-bold" title="Eliminar"
-                                    data-bs-toggle="modal" data-bs-target="#modalEliminarCliente"
-                                    data-id="{{ c.pk }}" data-url="{% url 'cliente_delete' c.id %}">
-                                <i class="bi bi-trash"></i>
-                            </button>
+                            <div class="d-inline-flex align-items-center gap-1">
+                                {% if c.deuda > 0 %}
+                                <button type="button" class="btn btn-success btn-sm fw-bold px-2"
+                                        data-pagar-deuda-cliente-id="{{ c.pk }}" title="Cobrar deuda">
+                                    <i class="bi bi-cash-coin"></i>
+                                </button>
+                                {% endif %}
+                                <button type="button" class="btn btn-warning btn-sm fw-bold px-2"
+                                        data-bs-toggle="modal" data-bs-target="#modalCliente"
+                                        data-modo="editar" data-id="{{ c.pk }}" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button type="button" class="btn btn-danger btn-sm fw-bold px-2" title="Eliminar"
+                                        data-bs-toggle="modal" data-bs-target="#modalEliminarCliente"
+                                        data-id="{{ c.pk }}" data-url="{% url 'cliente_delete' c.id %}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="7" class="text-center py-4">No se encontraron clientes.</td>
+                        <td colspan="4" class="text-center py-4">No se encontraron clientes.</td>
                     </tr>
                 {% endfor %}
                     <tr id="clientes-sin-resultados" style="display: none;">
-                        <td colspan="7" class="text-center py-4 texto-secundario">
+                        <td colspan="4" class="text-center py-4 texto-secundario">
                             <i class="bi bi-search me-1"></i> No se encontraron clientes que coincidan con tu búsqueda.
                         </td>
                     </tr>
             </tbody>
         </table>
+    </div>
+</div>
+
+<!-- Vista MÓVIL: tarjetas limpias sin info innecesaria -->
+<div class="d-md-none d-flex flex-column gap-2" id="grid-clientes-movil">
+    {% for c in clientes %}
+        <div class="producto-mobile-card cliente-item-card"
+             data-nombre="{{ c.nombre }}"
+             data-nombre-local="{{ c.nombre_local|default:'' }}"
+             data-telefono="{{ c.telefono|default:'' }}"
+             data-deuda="{{ c.deuda|floatformat:0 }}">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <a href="{% url 'cliente_perfil' c.pk %}" class="text-decoration-none flex-grow-1" style="min-width: 0;">
+                    <div class="producto-nombre">{{ c.nombre }}</div>
+                    <div class="d-flex align-items-center flex-wrap gap-2 small mt-1">
+                        {% if c.nombre_local %}
+                            <span style="color: var(--color-acento);">{{ c.nombre_local }}</span>
+                        {% endif %}
+                        {% if c.deuda > 0 %}
+                            <span class="fw-bold" style="color: #ff8a80;">{{ c.deuda|gs }}</span>
+                        {% elif c.deuda < 0 %}
+                            <span class="text-info fw-bold">{{ c.deuda|gs }} (a favor)</span>
+                        {% else %}
+                            <span class="badge badge-al-dia" style="font-size: 0.68rem;">AL DÍA</span>
+                        {% endif %}
+                    </div>
+                </a>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                    {% if c.deuda > 0 %}
+                    <button type="button" class="btn btn-success btn-sm fw-bold px-2"
+                            data-pagar-deuda-cliente-id="{{ c.pk }}" title="Cobrar deuda">
+                        <i class="bi bi-cash-coin"></i>
+                    </button>
+                    {% endif %}
+                    <button type="button" class="btn btn-warning btn-sm fw-bold px-2"
+                            data-bs-toggle="modal" data-bs-target="#modalCliente"
+                            data-modo="editar" data-id="{{ c.pk }}" title="Editar">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm fw-bold px-2" title="Eliminar"
+                            data-bs-toggle="modal" data-bs-target="#modalEliminarCliente"
+                            data-id="{{ c.pk }}" data-url="{% url 'cliente_delete' c.id %}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="card p-4 text-center texto-secundario border-0">No se encontraron clientes.</div>
+    {% endfor %}
+    <div id="clientes-sin-resultados-movil" class="card p-4 text-center texto-secundario border-0" style="display: none;">
+        <i class="bi bi-search me-1"></i> No se encontraron clientes que coincidan con tu búsqueda.
     </div>
 </div>
 
@@ -333,5 +372,5 @@
 <script src="{% static 'facturacion/js/cliente_modal.js' %}?v=6"></script>
 <script src="{% static 'facturacion/js/cliente_list.js' %}?v=3"></script>
 <script src="{% static 'facturacion/js/cliente_historial.js' %}?v=4"></script>
-<script src="{% static 'facturacion/js/clientes_buscador.js' %}?v=3"></script>
+<script src="{% static 'facturacion/js/clientes_buscador.js' %}?v=4"></script>
 {% endblock %}
