@@ -9,13 +9,24 @@
             <i class="bi bi-box-seam text-warning"></i> Productos
             <span class="badge bg-secondary fs-6" id="badge-total-productos">{{ total_productos }}</span>
         </h2>
-        <div class="texto-secundario small">Catálogo de productos y precios de Comedor A.R.M.</div>
+        <div class="texto-secundario small">Catálogo de productos y selección del menú público (/pedir/)</div>
     </div>
-    <button type="button" class="btn btn-primary fw-bold"
-            data-bs-toggle="modal" data-bs-target="#modalProducto"
-            data-modo="crear">
-        <i class="bi bi-plus-circle"></i> Nuevo Producto
-    </button>
+    <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-success fw-bold" id="btn-copiar-link-pedir"
+                data-url="{{ request.scheme }}://{{ request.get_host }}{% url 'pedir_publico' %}"
+                title="Copiar link de pedido para WhatsApp">
+            <i class="bi bi-whatsapp"></i> <span class="d-none d-sm-inline">Copiar link /pedir/</span>
+        </button>
+        <a href="{% url 'pedir_publico' %}" target="_blank" rel="noopener"
+           class="btn btn-outline-warning fw-bold" title="Abrir menú público">
+            <i class="bi bi-box-arrow-up-right"></i> <span class="d-none d-sm-inline">Ver menú</span>
+        </a>
+        <button type="button" class="btn btn-primary fw-bold"
+                data-bs-toggle="modal" data-bs-target="#modalProducto"
+                data-modo="crear">
+            <i class="bi bi-plus-circle"></i> Nuevo Producto
+        </button>
+    </div>
 </div>
 
 {% if error_eliminar %}
@@ -41,10 +52,10 @@
     <div class="col-6 col-md-4">
         <div class="card card-kpi p-3 h-100">
             <div class="d-flex align-items-center gap-3">
-                <div class="kpi-icono kpi-icono-success"><i class="bi bi-tag"></i></div>
+                <div class="kpi-icono kpi-icono-success"><i class="bi bi-whatsapp"></i></div>
                 <div>
-                    <div class="kpi-valor text-cobrado">{{ precio_promedio|gs }}</div>
-                    <div class="kpi-label">Precio promedio</div>
+                    <div class="kpi-valor text-cobrado" id="kpi-en-menu">{{ total_en_menu }}</div>
+                    <div class="kpi-label">En menú /pedir/</div>
                 </div>
             </div>
         </div>
@@ -62,10 +73,10 @@
     </div>
 </div>
 
-<!-- Buscador instantáneo y ordenamiento -->
+<!-- Buscador instantáneo, filtro menú y ordenamiento -->
 <div class="card p-3 mb-4 shadow-sm border-0 no-print">
     <div class="row g-3 align-items-end">
-        <div class="col-12 col-md-8">
+        <div class="col-12 col-md-6">
             <label for="input-buscar-productos" class="form-label fw-bold">
                 <i class="bi bi-search"></i> Buscar producto
             </label>
@@ -79,7 +90,13 @@
                 </button>
             </div>
         </div>
-        <div class="col-12 col-md-4">
+        <div class="col-6 col-md-3">
+            <label class="form-label fw-bold d-block">Filtro rápido</label>
+            <button type="button" class="btn btn-outline-success w-100 fw-bold" id="btn-filtro-menu" data-activo="0">
+                <i class="bi bi-check2-circle"></i> Menú (<span id="count-filtro-menu">{{ total_en_menu }}</span>)
+            </button>
+        </div>
+        <div class="col-6 col-md-3">
             <label for="select-orden-productos" class="form-label fw-bold">
                 <i class="bi bi-sort-down"></i> Ordenar por
             </label>
@@ -100,15 +117,18 @@
                 <tr>
                     <th style="width: 72px;">Foto</th>
                     <th>Producto</th>
-                    <th class="text-end" style="width: 170px;">Precio</th>
-                    <th class="text-center" style="width: 160px;">Acciones</th>
+                    <th class="text-center" style="width: 150px;">Menú /pedir/</th>
+                    <th class="text-end" style="width: 150px;">Precio</th>
+                    <th class="text-center" style="width: 140px;">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 {% for p in productos %}
                     <tr class="producto-item-row"
+                        data-id="{{ p.pk }}"
                         data-nombre="{{ p.nombre|lower }}"
-                        data-precio="{{ p.precio }}">
+                        data-precio="{{ p.precio }}"
+                        data-menu="{% if p.disponible_menu %}1{% else %}0{% endif %}">
                         <td>
                             {% if p.foto %}
                                 <img src="{{ p.foto.url }}" alt="{{ p.nombre }}"
@@ -122,6 +142,19 @@
                         </td>
                         <td>
                             <div class="fw-semibold" style="color: var(--color-texto); font-size: 1rem;">{{ p.nombre }}</div>
+                        </td>
+                        <td class="text-center">
+                            <button type="button"
+                                    class="btn btn-sm fw-bold btn-toggle-menu {% if p.disponible_menu %}btn-success{% else %}btn-outline-secondary{% endif %}"
+                                    data-id="{{ p.pk }}"
+                                    data-url="{% url 'producto_toggle_menu' p.pk %}"
+                                    title="Mostrar u ocultar en /pedir/">
+                                {% if p.disponible_menu %}
+                                    <i class="bi bi-eye-fill"></i> En menú
+                                {% else %}
+                                    <i class="bi bi-eye-slash"></i> Oculto
+                                {% endif %}
+                            </button>
                         </td>
                         <td class="text-end">
                             <span class="fw-bold" style="color: var(--color-acento); font-size: 1.05rem;">{{ p.precio|gs }}</span>
@@ -147,7 +180,7 @@
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="4" class="text-center py-4">No hay productos cargados.</td>
+                        <td colspan="5" class="text-center py-4">No hay productos cargados.</td>
                     </tr>
                 {% endfor %}
             </tbody>
@@ -159,8 +192,10 @@
 <div class="d-md-none d-flex flex-column gap-2" id="grid-productos-movil">
     {% for p in productos %}
         <div class="producto-mobile-card producto-item-card"
+             data-id="{{ p.pk }}"
              data-nombre="{{ p.nombre|lower }}"
-             data-precio="{{ p.precio }}">
+             data-precio="{{ p.precio }}"
+             data-menu="{% if p.disponible_menu %}1{% else %}0{% endif %}">
             <div class="d-flex align-items-center gap-2">
                 {% if p.foto %}
                     <img src="{{ p.foto.url }}" alt="{{ p.nombre }}"
@@ -176,6 +211,17 @@
                     <div class="producto-precio">{{ p.precio|gs }}</div>
                 </div>
                 <div class="d-flex gap-1 flex-shrink-0">
+                    <button type="button"
+                            class="btn btn-sm fw-bold px-2 btn-toggle-menu {% if p.disponible_menu %}btn-success{% else %}btn-outline-secondary{% endif %}"
+                            data-id="{{ p.pk }}"
+                            data-url="{% url 'producto_toggle_menu' p.pk %}"
+                            title="Mostrar u ocultar en /pedir/">
+                        {% if p.disponible_menu %}
+                            <i class="bi bi-eye-fill"></i>
+                        {% else %}
+                            <i class="bi bi-eye-slash"></i>
+                        {% endif %}
+                    </button>
                     <button type="button" class="btn btn-warning btn-sm fw-bold px-2"
                             data-bs-toggle="modal" data-bs-target="#modalProducto"
                             data-modo="editar"
@@ -203,11 +249,11 @@
 <!-- Estado vacío para búsqueda sin resultados -->
 <div id="productos-sin-resultados" class="card p-4 text-center border-0 mt-2" style="display: none; background-color: var(--color-superficie);">
     <i class="bi bi-search display-6 texto-secundario mb-2"></i>
-    <div class="fw-semibold mb-1">No encontramos productos que coincidan con tu búsqueda</div>
-    <div class="texto-secundario small mb-3">Probá con otro nombre o limpiá el filtro.</div>
+    <div class="fw-semibold mb-1">No encontramos productos que coincidan con tu filtro</div>
+    <div class="texto-secundario small mb-3">Probá con otro nombre o limpiá los filtros.</div>
     <div>
         <button type="button" class="btn btn-outline-warning btn-sm fw-bold" id="btn-reset-busqueda-productos">
-            <i class="bi bi-arrow-counterclockwise"></i> Limpiar búsqueda
+            <i class="bi bi-arrow-counterclockwise"></i> Limpiar filtros
         </button>
     </div>
 </div>
@@ -345,10 +391,21 @@ document.addEventListener('DOMContentLoaded', function () {
     const inputBuscar = document.getElementById('input-buscar-productos');
     const btnLimpiar = document.getElementById('btn-limpiar-buscar-productos');
     const btnReset = document.getElementById('btn-reset-busqueda-productos');
+    const btnFiltroMenu = document.getElementById('btn-filtro-menu');
     const selectOrden = document.getElementById('select-orden-productos');
     const sinResultados = document.getElementById('productos-sin-resultados');
     const kpiVisibles = document.getElementById('kpi-productos-visibles');
     const badgeTotal = document.getElementById('badge-total-productos');
+    const kpiEnMenu = document.getElementById('kpi-en-menu');
+    const countFiltroMenu = document.getElementById('count-filtro-menu');
+    const btnCopiarLink = document.getElementById('btn-copiar-link-pedir');
+
+    function getCsrfToken() {
+        const inp = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        if (inp && inp.value) return inp.value;
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? decodeURIComponent(m[1]) : '';
+    }
 
     function normalizar(texto) {
         return (texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -356,6 +413,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function filtrarProductos() {
         const q = normalizar(inputBuscar.value);
+        const soloMenu = btnFiltroMenu && btnFiltroMenu.dataset.activo === '1';
         btnLimpiar.style.display = q ? 'inline-block' : 'none';
 
         const filas = document.querySelectorAll('.producto-item-row');
@@ -363,12 +421,16 @@ document.addEventListener('DOMContentLoaded', function () {
         let visibles = 0;
 
         filas.forEach(function (el) {
-            const match = !q || normalizar(el.dataset.nombre).includes(q);
+            const matchNombre = !q || normalizar(el.dataset.nombre).includes(q);
+            const matchMenu = !soloMenu || el.dataset.menu === '1';
+            const match = matchNombre && matchMenu;
             el.style.display = match ? '' : 'none';
             if (match) visibles++;
         });
         cards.forEach(function (el) {
-            const match = !q || normalizar(el.dataset.nombre).includes(q);
+            const matchNombre = !q || normalizar(el.dataset.nombre).includes(q);
+            const matchMenu = !soloMenu || el.dataset.menu === '1';
+            const match = matchNombre && matchMenu;
             el.style.display = match ? '' : 'none';
         });
 
@@ -377,6 +439,85 @@ document.addEventListener('DOMContentLoaded', function () {
         if (sinResultados) {
             sinResultados.style.display = (filas.length > 0 && visibles === 0) ? 'block' : 'none';
         }
+    }
+
+    function actualizarEstadoMenuUI(id, disponible, totalEnMenu) {
+        document.querySelectorAll(`[data-id="${id}"].producto-item-row, [data-id="${id}"].producto-item-card`).forEach(function (el) {
+            el.dataset.menu = disponible ? '1' : '0';
+        });
+        document.querySelectorAll(`.btn-toggle-menu[data-id="${id}"]`).forEach(function (btn) {
+            btn.classList.toggle('btn-success', disponible);
+            btn.classList.toggle('btn-outline-secondary', !disponible);
+            const esEscritorio = !!btn.closest('table');
+            if (esEscritorio) {
+                btn.innerHTML = disponible
+                    ? '<i class="bi bi-eye-fill"></i> En menú'
+                    : '<i class="bi bi-eye-slash"></i> Oculto';
+            } else {
+                btn.innerHTML = disponible
+                    ? '<i class="bi bi-eye-fill"></i>'
+                    : '<i class="bi bi-eye-slash"></i>';
+            }
+        });
+        if (typeof totalEnMenu === 'number') {
+            if (kpiEnMenu) kpiEnMenu.textContent = totalEnMenu;
+            if (countFiltroMenu) countFiltroMenu.textContent = totalEnMenu;
+        }
+        filtrarProductos();
+    }
+
+    document.querySelectorAll('.btn-toggle-menu').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const url = btn.dataset.url;
+            const id = btn.dataset.id;
+            btn.disabled = true;
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (data && data.ok) {
+                    actualizarEstadoMenuUI(id, data.disponible_menu, data.total_en_menu);
+                }
+            })
+            .catch(function () {
+                alert('No se pudo actualizar el estado del menú. Intentá de nuevo.');
+            })
+            .finally(function () {
+                document.querySelectorAll(`.btn-toggle-menu[data-id="${id}"]`).forEach(function (b) {
+                    b.disabled = false;
+                });
+            });
+        });
+    });
+
+    if (btnCopiarLink) {
+        btnCopiarLink.addEventListener('click', function () {
+            const url = btnCopiarLink.dataset.url;
+            const original = btnCopiarLink.innerHTML;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(function () {
+                    btnCopiarLink.innerHTML = '<i class="bi bi-check-lg"></i> <span class="d-none d-sm-inline">¡Link copiado!</span>';
+                    setTimeout(function () { btnCopiarLink.innerHTML = original; }, 2000);
+                });
+            } else {
+                window.prompt('Copiá este link para WhatsApp Business:', url);
+            }
+        });
+    }
+
+    if (btnFiltroMenu) {
+        btnFiltroMenu.addEventListener('click', function () {
+            const activo = btnFiltroMenu.dataset.activo === '1';
+            btnFiltroMenu.dataset.activo = activo ? '0' : '1';
+            btnFiltroMenu.classList.toggle('btn-success', !activo);
+            btnFiltroMenu.classList.toggle('btn-outline-success', activo);
+            filtrarProductos();
+        });
     }
 
     if (inputBuscar) {
@@ -392,6 +533,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (btnReset) {
         btnReset.addEventListener('click', function () {
             inputBuscar.value = '';
+            if (btnFiltroMenu) {
+                btnFiltroMenu.dataset.activo = '0';
+                btnFiltroMenu.classList.remove('btn-success');
+                btnFiltroMenu.classList.add('btn-outline-success');
+            }
             filtrarProductos();
             inputBuscar.focus();
         });

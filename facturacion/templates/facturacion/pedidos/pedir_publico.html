@@ -1,0 +1,419 @@
+{% load static formato_gs %}
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#141414">
+    <title>Hacer Pedido · Comedor A.R.M.</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'facturacion/css/estilo.css' %}?v=4">
+    <style>
+        body {
+            background-color: var(--color-fondo, #121212);
+            color: var(--color-texto, #f1f1f1);
+            padding-bottom: 110px;
+            overflow-x: hidden;
+        }
+        .pedir-header {
+            background: linear-gradient(135deg, #1e1e1e 0%, #151515 100%);
+            border-bottom: 1px solid rgba(255, 193, 7, 0.25);
+        }
+        .plato-card {
+            background-color: var(--color-superficie, #1e1e1e);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 0.75rem;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .plato-card.seleccionado {
+            border-color: var(--color-acento, #ffc107);
+            background-color: rgba(255, 193, 7, 0.06);
+        }
+        .plato-foto {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+        .plato-sin-foto {
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            background: rgba(255, 193, 7, 0.12);
+            color: var(--color-acento, #ffc107);
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+        .stepper-btn {
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+        .stepper-qty {
+            min-width: 28px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+        .pedir-sticky-bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1030;
+            background-color: rgba(20, 20, 20, 0.96);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255, 193, 7, 0.3);
+            padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+        }
+        input, textarea, select {
+            font-size: 16px !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="pedir-header py-3 px-3 mb-3 sticky-top">
+        <div class="container" style="max-width: 640px;">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center justify-content-center rounded-circle"
+                         style="width: 40px; height: 40px; background: rgba(255,193,7,0.16); color: #ffc107;">
+                        <i class="bi bi-egg-fried fs-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="h5 mb-0 fw-bold text-white">Comedor A.R.M.</h1>
+                        <div class="small text-secondary">Menú del día · Pedido directo</div>
+                    </div>
+                </div>
+                <span class="badge bg-warning text-dark fw-bold">
+                    {{ productos|length }} disponible{{ productos|length|pluralize }}
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container" style="max-width: 640px;">
+        {% if error %}
+            <div class="alert alert-danger d-flex align-items-center gap-2 mb-3" role="alert">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>{{ error }}</div>
+            </div>
+        {% endif %}
+
+        {% if productos %}
+            <!-- Buscador -->
+            <div class="mb-3">
+                <div class="input-group">
+                    <span class="input-group-text bg-dark border-secondary text-secondary">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" id="buscar-plato" class="form-control bg-dark border-secondary text-white"
+                           placeholder="Buscar plato o bebida..." autocomplete="off">
+                    <button type="button" class="btn btn-outline-secondary" id="btn-limpiar-plato" style="display: none;">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <form method="post" action="{% url 'pedir_publico' %}" id="form-pedido-publico">
+                {% csrf_token %}
+                <!-- Honeypot anti-bots -->
+                <div style="position: absolute; left: -9999px; opacity: 0;" aria-hidden="true">
+                    <input type="text" name="website" tabindex="-1" autocomplete="off">
+                </div>
+
+                <!-- Hidden inputs generados dinámicamente -->
+                <div id="carrito-inputs"></div>
+
+                <!-- Lista de platos -->
+                <div class="d-flex flex-column gap-2" id="lista-platos">
+                    {% for p in productos %}
+                        <div class="plato-card"
+                             data-id="{{ p.id }}"
+                             data-nombre="{{ p.nombre|lower }}"
+                             data-nombre-display="{{ p.nombre }}"
+                             data-precio="{{ p.precio|stringformat:'s' }}">
+                            <div class="d-flex align-items-center gap-3">
+                                {% if p.foto %}
+                                    <img src="{{ p.foto.url }}" alt="{{ p.nombre }}" class="plato-foto" loading="lazy">
+                                {% else %}
+                                    <div class="plato-sin-foto d-flex align-items-center justify-content-center">
+                                        <i class="bi bi-cup-hot"></i>
+                                    </div>
+                                {% endif %}
+                                <div class="flex-grow-1" style="min-width: 0;">
+                                    <div class="fw-semibold text-white text-truncate">{{ p.nombre }}</div>
+                                    <div class="fw-bold text-warning">{{ p.precio|gs }}</div>
+                                </div>
+                                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                    <button type="button" class="btn btn-outline-secondary stepper-btn btn-menos"
+                                            data-id="{{ p.id }}" disabled aria-label="Quitar {{ p.nombre }}">
+                                        −
+                                    </button>
+                                    <span class="stepper-qty text-white" id="qty-{{ p.id }}">0</span>
+                                    <button type="button" class="btn btn-warning stepper-btn text-dark btn-mas"
+                                            data-id="{{ p.id }}" aria-label="Agregar {{ p.nombre }}">
+                                        +
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div id="sin-resultados-platos" class="text-center py-5 text-secondary" style="display: none;">
+                    <i class="bi bi-search display-6 d-block mb-2"></i>
+                    No encontramos platos con ese nombre.
+                </div>
+
+                <!-- Modal de datos del cliente -->
+                <div class="modal fade" id="modalDatosPedido" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content" style="background-color: #1c1c1c; border: 1px solid rgba(255,193,7,0.3);">
+                            <div class="modal-header border-secondary">
+                                <h5 class="modal-title fw-bold text-white">
+                                    <i class="bi bi-bag-check text-warning"></i> Confirmar tu pedido
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="p-2 px-3 rounded mb-3" style="background: rgba(255,193,7,0.08); border: 1px solid rgba(255,193,7,0.2);">
+                                    <div class="small text-secondary mb-1">Resumen</div>
+                                    <div id="resumen-items-modal" class="small text-white"></div>
+                                    <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top border-secondary">
+                                        <span class="fw-bold text-white">Total estimado</span>
+                                        <span class="fw-bold text-warning fs-5" id="resumen-total-modal">Gs. 0</span>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="id_nombre" class="form-label fw-semibold text-white">Tu nombre *</label>
+                                    <input type="text" id="id_nombre" name="nombre" class="form-control bg-dark border-secondary text-white"
+                                           placeholder="Ej: María Pérez" maxlength="100" required
+                                           value="{{ form_data.nombre|default:'' }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="id_local" class="form-label fw-semibold text-white">Local / Lugar de entrega *</label>
+                                    <input type="text" id="id_local" name="local" class="form-control bg-dark border-secondary text-white"
+                                           placeholder="Ej: Galería Central Local 12" maxlength="100" required
+                                           value="{{ form_data.local|default:'' }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="id_telefono" class="form-label fw-semibold text-white">Tu WhatsApp / Teléfono *</label>
+                                    <input type="tel" id="id_telefono" name="telefono" class="form-control bg-dark border-secondary text-white"
+                                           placeholder="Ej: 0981 123 456" maxlength="30" required
+                                           value="{{ form_data.telefono|default:'' }}">
+                                    <div class="form-text text-secondary">
+                                        Lo usamos para ubicarte y reconocer tu cuenta si ya sos cliente.
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <label for="id_nota" class="form-label fw-semibold text-white">Nota (opcional)</label>
+                                    <textarea id="id_nota" name="nota" rows="2" class="form-control bg-dark border-secondary text-white"
+                                              placeholder="Ej: Sin cebolla, cubiertos..." maxlength="400">{{ form_data.nota|default:'' }}</textarea>
+                                </div>
+                                <div class="small text-secondary mt-2">
+                                    <i class="bi bi-info-circle text-warning"></i>
+                                    Tu pedido llega directo a cocina y el comedor confirma el pago o crédito luego.
+                                </div>
+                            </div>
+                            <div class="modal-footer border-secondary">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Volver</button>
+                                <button type="submit" class="btn btn-warning text-dark fw-bold px-4" id="btn-enviar-pedido">
+                                    <i class="bi bi-send-fill"></i> Enviar pedido
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        {% else %}
+            <div class="card border-0 p-5 text-center mt-4" style="background-color: #1e1e1e;">
+                <i class="bi bi-cup-hot display-4 text-warning mb-3"></i>
+                <h2 class="h5 fw-bold text-white mb-2">El menú del día aún no fue cargado</h2>
+                <p class="text-secondary mb-3">
+                    Escribinos por WhatsApp y te contamos qué platos tenemos disponibles hoy.
+                </p>
+                <div>
+                    <a href="https://wa.me/595985249735" target="_blank" rel="noopener"
+                       class="btn btn-success fw-bold px-4">
+                        <i class="bi bi-whatsapp"></i> Escribir por WhatsApp
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+    </main>
+
+    {% if productos %}
+    <!-- Barra fija inferior -->
+    <div class="pedir-sticky-bar">
+        <div class="container" style="max-width: 640px;">
+            <div class="d-flex align-items-center justify-content-between gap-3">
+                <div>
+                    <div class="small text-secondary" id="sticky-cantidad">0 ítems</div>
+                    <div class="fw-bold text-warning fs-5" id="sticky-total">Gs. 0</div>
+                </div>
+                <button type="button" class="btn btn-warning text-dark fw-bold px-4 py-2"
+                        id="btn-continuar" data-bs-toggle="modal" data-bs-target="#modalDatosPedido" disabled>
+                    Continuar <i class="bi bi-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    (function () {
+        const carrito = {}; // { id: { nombre, precio, cantidad } }
+        const cards = document.querySelectorAll('.plato-card');
+        const carritoInputs = document.getElementById('carrito-inputs');
+        const stickyCantidad = document.getElementById('sticky-cantidad');
+        const stickyTotal = document.getElementById('sticky-total');
+        const btnContinuar = document.getElementById('btn-continuar');
+        const resumenItemsModal = document.getElementById('resumen-items-modal');
+        const resumenTotalModal = document.getElementById('resumen-total-modal');
+        const inputBuscar = document.getElementById('buscar-plato');
+        const btnLimpiar = document.getElementById('btn-limpiar-plato');
+        const sinResultados = document.getElementById('sin-resultados-platos');
+
+        function formatoGs(valor) {
+            return 'Gs. ' + Math.round(valor).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function normalizar(texto) {
+            return (texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        }
+
+        function actualizarUI() {
+            let totalItems = 0;
+            let totalMonto = 0;
+            if (carritoInputs) carritoInputs.innerHTML = '';
+
+            const lineasResumen = [];
+            Object.keys(carrito).forEach(function (id) {
+                const it = carrito[id];
+                if (!it || it.cantidad <= 0) return;
+                totalItems += it.cantidad;
+                const sub = it.precio * it.cantidad;
+                totalMonto += sub;
+                lineasResumen.push(
+                    `<div class="d-flex justify-content-between gap-2">
+                        <span class="text-truncate">${it.cantidad}× ${it.nombre}</span>
+                        <span class="text-nowrap">${formatoGs(sub)}</span>
+                    </div>`
+                );
+                if (carritoInputs) {
+                    const inpId = document.createElement('input');
+                    inpId.type = 'hidden';
+                    inpId.name = 'producto_id[]';
+                    inpId.value = id;
+                    carritoInputs.appendChild(inpId);
+
+                    const inpCant = document.createElement('input');
+                    inpCant.type = 'hidden';
+                    inpCant.name = 'cantidad[]';
+                    inpCant.value = it.cantidad;
+                    carritoInputs.appendChild(inpCant);
+                }
+            });
+
+            if (stickyCantidad) {
+                stickyCantidad.textContent = totalItems === 1 ? '1 ítem' : `${totalItems} ítems`;
+            }
+            if (stickyTotal) stickyTotal.textContent = formatoGs(totalMonto);
+            if (btnContinuar) btnContinuar.disabled = totalItems === 0;
+            if (resumenItemsModal) {
+                resumenItemsModal.innerHTML = lineasResumen.length
+                    ? lineasResumen.join('')
+                    : '<span class="text-secondary">No agregaste productos.</span>';
+            }
+            if (resumenTotalModal) resumenTotalModal.textContent = formatoGs(totalMonto);
+        }
+
+        cards.forEach(function (card) {
+            const id = card.dataset.id;
+            const nombre = card.dataset.nombreDisplay;
+            const precio = parseFloat(card.dataset.precio) || 0;
+            const qtyEl = document.getElementById('qty-' + id);
+            const btnMenos = card.querySelector('.btn-menos');
+            const btnMas = card.querySelector('.btn-mas');
+
+            function setCantidad(nueva) {
+                const cant = Math.max(0, Math.min(50, nueva));
+                if (cant === 0) {
+                    delete carrito[id];
+                    card.classList.remove('seleccionado');
+                } else {
+                    carrito[id] = { nombre, precio, cantidad: cant };
+                    card.classList.add('seleccionado');
+                }
+                if (qtyEl) qtyEl.textContent = cant;
+                if (btnMenos) btnMenos.disabled = cant === 0;
+                actualizarUI();
+            }
+
+            if (btnMas) {
+                btnMas.addEventListener('click', function () {
+                    const actual = carrito[id] ? carrito[id].cantidad : 0;
+                    setCantidad(actual + 1);
+                });
+            }
+            if (btnMenos) {
+                btnMenos.addEventListener('click', function () {
+                    const actual = carrito[id] ? carrito[id].cantidad : 0;
+                    setCantidad(actual - 1);
+                });
+            }
+        });
+
+        function filtrarPlatos() {
+            if (!inputBuscar) return;
+            const q = normalizar(inputBuscar.value);
+            if (btnLimpiar) btnLimpiar.style.display = q ? 'inline-block' : 'none';
+            let visibles = 0;
+            cards.forEach(function (card) {
+                const match = !q || normalizar(card.dataset.nombre).includes(q);
+                card.style.display = match ? '' : 'none';
+                if (match) visibles++;
+            });
+            if (sinResultados) {
+                sinResultados.style.display = (cards.length > 0 && visibles === 0) ? 'block' : 'none';
+            }
+        }
+
+        if (inputBuscar) inputBuscar.addEventListener('input', filtrarPlatos);
+        if (btnLimpiar) {
+            btnLimpiar.addEventListener('click', function () {
+                inputBuscar.value = '';
+                filtrarPlatos();
+                inputBuscar.focus();
+            });
+        }
+
+        const form = document.getElementById('form-pedido-publico');
+        if (form) {
+            form.addEventListener('submit', function () {
+                const btn = document.getElementById('btn-enviar-pedido');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Enviando...';
+                }
+            });
+        }
+
+        actualizarUI();
+    })();
+    </script>
+</body>
+</html>

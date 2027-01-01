@@ -28,8 +28,10 @@ urlpatterns = [
 
     path('productos/', views.producto_list, name='producto_list'),
     path('productos/nuevo/', views.producto_create, name='producto_create'),
+    path('productos/<int:pk>/editar/', views.producto_update, name='producto_update'),
     path('productos/editar/<int:pk>/', views.producto_update, name='producto_update'),
     path('productos/eliminar/<int:pk>/', views.producto_delete, name='producto_delete'),
+    path('productos/<int:pk>/toggle-menu/', views.producto_toggle_menu, name='producto_toggle_menu'),
 
     path('ventas/nueva/', views.crear_venta, name='crear_venta'),
     path('ventas/transferencias-pendientes/', views.transferencias_pendientes_api, name='transferencias_pendientes_api'),
@@ -39,9 +41,11 @@ urlpatterns = [
     path('ventas/<int:venta_id>/detalle/', views.venta_detalle_api, name='venta_detalle_api'),
     path('ventas/<int:venta_id>/anular/', views.anular_venta, name='anular_venta'),
 
+    path('pedir/', views.pedir_publico, name='pedir_publico'),
     path('pedidos/', views.pedido_list, name='pedido_list'),
     path('pedidos/nuevo/', views.pedido_create, name='pedido_create'),
     path('pedidos/<int:pk>/estado/<str:nuevo_estado>/', views.pedido_actualizar_estado, name='pedido_actualizar_estado'),
+    path('pedidos/<int:pk>/confirmar-venta/', views.pedido_confirmar_venta, name='pedido_confirmar_venta'),
 
     path('api/buscar-productos/', views.buscar_productos, name='buscar_productos'),
 

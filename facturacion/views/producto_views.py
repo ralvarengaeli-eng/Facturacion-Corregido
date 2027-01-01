@@ -52,10 +52,12 @@ def _contexto_lista(request, form_modal=None, modal_activo=None, objeto_editar=N
             except (ValueError, IndexError):
                 pass
 
+    total_en_menu = sum(1 for p in productos if p.disponible_menu)
     return {
         'productos': productos,
         'orden': orden,
         'total_productos': stats['total'] or 0,
+        'total_en_menu': total_en_menu,
         'precio_promedio': stats['promedio'] or Decimal('0'),
         'precio_min': stats['minimo'] or Decimal('0'),
         'precio_max': stats['maximo'] or Decimal('0'),
@@ -171,3 +173,21 @@ def producto_delete(request, pk):
 def _form_errors_to_dict(form):
     """Convierte los errores del form a un dict {campo: [mensajes]}."""
     return {campo: [str(m) for m in errores] for campo, errores in form.errors.items()}
+
+
+@login_required(login_url='login')
+def producto_toggle_menu(request, pk):
+    """Alterna si un producto aparece en el menú público /pedir/."""
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'Método no permitido.'}, status=405)
+
+    producto = get_object_or_404(Producto, pk=pk)
+    producto.disponible_menu = not producto.disponible_menu
+    producto.save(update_fields=['disponible_menu'])
+    total_en_menu = Producto.objects.filter(disponible_menu=True).count()
+    return JsonResponse({
+        'ok': True,
+        'id': producto.pk,
+        'disponible_menu': producto.disponible_menu,
+        'total_en_menu': total_en_menu,
+    })

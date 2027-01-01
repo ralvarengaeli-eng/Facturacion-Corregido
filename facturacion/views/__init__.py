@@ -5,7 +5,7 @@ from .cliente_views import (
     pagar_deuda, pagar_deuda_datos_api, anular_pago, cliente_perfil, cliente_historial_ventas_api,
 )
 from .producto_views import (
-    producto_list, producto_create, producto_update, producto_delete,
+    producto_list, producto_create, producto_update, producto_delete, producto_toggle_menu,
 )
 from .venta_views import (
     crear_venta, confirmar_transferencia, venta_confirmada,
@@ -13,7 +13,7 @@ from .venta_views import (
     transferencias_pendientes_api,
 )
 from .pedido_views import (
-    pedido_create, pedido_list, pedido_actualizar_estado,
+    pedido_create, pedido_list, pedido_actualizar_estado, pedir_publico, pedido_confirmar_venta,
 )
 from .informe_views import (
     informes_deudas,
