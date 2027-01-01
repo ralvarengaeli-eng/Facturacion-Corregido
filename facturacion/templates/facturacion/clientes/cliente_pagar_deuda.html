@@ -1,4 +1,5 @@
 {% extends 'facturacion/base.html' %}
+{% load formato_gs %}
 
 {% block content %}
 <div class="container mt-4">
@@ -6,7 +7,7 @@
 
     <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
         <h4 class="m-0 fw-bold">Deuda Actual Total:</h4>
-        <h3 class="m-0 text-danger fw-bold">Gs. {{ cliente.deuda|floatformat:2 }}</h3>
+        <h3 class="m-0 text-danger fw-bold">{{ cliente.deuda|gs }}</h3>
     </div>
 
     <div class="row">
@@ -53,21 +54,39 @@
                             <tr>
                                 <th>Fecha y Hora</th>
                                 <th>Forma de pago</th>
-                                <th>Monto Pagado</th>
+                                <th class="text-end">Monto Pagado</th>
+                                {% if user.is_superuser %}
+                                <th class="text-center">Acción</th>
+                                {% endif %}
                             </tr>
                         </thead>
                         <tbody>
                             {% for pago in historial_pagos %}
                             <tr>
-                                <td>{{ pago.fecha|date:"d/m/Y H:i" }}</td>
+                                <td class="text-nowrap">{{ pago.fecha|date:"d/m/Y H:i" }}</td>
                                 <td>
                                     <span class="badge bg-secondary">{{ pago.get_forma_pago_display }}</span>
                                 </td>
-                                <td class="text-success fw-bold">Gs. {{ pago.monto|floatformat:2 }}</td>
+                                <td class="text-success fw-bold text-end text-nowrap">{{ pago.monto|gs }}</td>
+                                {% if user.is_superuser %}
+                                <td class="text-center text-nowrap">
+                                    <form method="POST" action="{% url 'anular_pago' pago.id %}" class="d-inline"
+                                          onsubmit="return confirm('¿Seguro que querés anular este pago de {{ pago.monto|gs }}? Se restaurará a la deuda del cliente.');">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ next|default:'' }}">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                title="Anular pago">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                                {% endif %}
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="3" class="text-center py-3">No hay pagos registrados aún.</td>
+                                <td colspan="{% if user.is_superuser %}4{% else %}3{% endif %}" class="text-center py-3">
+                                    No hay pagos registrados aún.
+                                </td>
                             </tr>
                             {% endfor %}
                         </tbody>

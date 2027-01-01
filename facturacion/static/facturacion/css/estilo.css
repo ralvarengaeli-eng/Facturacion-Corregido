@@ -941,3 +941,41 @@ body.es-escritorio .btn-salir-escritorio {
         font-size: 0.82rem;
     }
 }
+
+/* =========================================================
+   Barra fija de cobro en venta (móvil < 768px)
+   ========================================================= */
+.mobile-checkout-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 1034;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 1rem;
+    background-color: #16232C;
+    border-top: 2px solid var(--color-acento);
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.45);
+}
+@media (max-width: 767.98px) {
+    body.pagina-venta {
+        padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* Tarjetas móviles de ventas */
+.venta-mobile-card {
+    background-color: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: 0.75rem;
+    padding: 0.85rem 1rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.1s ease;
+}
+.venta-mobile-card:active {
+    transform: scale(0.99);
+    border-color: var(--color-acento);
+}

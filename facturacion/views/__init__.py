@@ -1,7 +1,7 @@
 from .auth_views import custom_login, custom_logout
 from .dashboard_views import dashboard
 from .cliente_views import (
-    cliente_list, cliente_create, cliente_update, cliente_delete, pagar_deuda, cliente_historial_ventas_api,
+    cliente_list, cliente_create, cliente_update, cliente_delete, pagar_deuda, anular_pago, cliente_historial_ventas_api,
 )
 from .producto_views import (
     producto_list, producto_create, producto_update, producto_delete,
@@ -31,7 +31,7 @@ from .caja_views import (
 
 __all__ = [
     'custom_login', 'custom_logout', 'dashboard',
-    'cliente_list', 'cliente_create', 'cliente_update', 'cliente_delete', 'pagar_deuda',
+    'cliente_list', 'cliente_create', 'cliente_update', 'cliente_delete', 'pagar_deuda', 'anular_pago',
     'producto_list', 'producto_create', 'producto_update', 'producto_delete',
     'crear_venta', 'confirmar_transferencia', 'venta_confirmada',
     'ticket_venta', 'buscar_productos', 'venta_detalle_api', 'anular_venta',

@@ -564,6 +564,7 @@ def informes_ventas(request):
         'resumen_forma_pago': resumen_forma_pago,
         'transferencias_pendientes_count': transferencias_pendientes_count,
         'hoy': hoy.isoformat(),
+        'inicio_semana': (hoy - timedelta(days=hoy.weekday())).isoformat(),
         'primer_dia_mes': hoy.replace(day=1).isoformat(),
         **filtros,
     }

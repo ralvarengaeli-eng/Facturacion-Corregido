@@ -450,16 +450,53 @@
   </div>
 </div>
 
+<!-- Barra flotante fija de cobro para móvil (encima del bottom nav) -->
+<div class="mobile-checkout-bar d-md-none no-print" id="mobile-checkout-bar">
+  <div class="d-flex flex-column lh-sm">
+    <span class="small texto-secundario">Total</span>
+    <span class="fw-bold fs-5 text-warning" id="mobile-total-monto">Gs. 0</span>
+  </div>
+  <button type="button" id="btn-vender-movil" class="btn btn-success fw-bold px-4">
+    <i class="bi bi-check-circle"></i> VENDER
+  </button>
+</div>
+
 {% load static %}
 <script src="{% static 'facturacion/js/venta_form.js' %}?v=4"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    document.body.classList.add('pagina-venta');
+
     [100, 300, 700].forEach(function (ms) {
         setTimeout(function () {
             const input = document.getElementById('buscar-prod');
-            if (input) input.focus();
+            if (input && window.innerWidth >= 768) input.focus();
         }, ms);
     });
+
+    // Sincronizar barra fija móvil con el total y botón principal de escritorio
+    const totalDesktop = document.getElementById('total-monto');
+    const totalMovil = document.getElementById('mobile-total-monto');
+    const btnVenderDesktop = document.getElementById('btn-vender');
+    const btnVenderMovil = document.getElementById('btn-vender-movil');
+
+    function sincronizarTotalMovil() {
+        if (totalDesktop && totalMovil) {
+            totalMovil.textContent = totalDesktop.textContent;
+        }
+    }
+
+    if (totalDesktop && totalMovil) {
+        sincronizarTotalMovil();
+        const obs = new MutationObserver(sincronizarTotalMovil);
+        obs.observe(totalDesktop, { childList: true, characterData: true, subtree: true });
+    }
+
+    if (btnVenderMovil && btnVenderDesktop) {
+        btnVenderMovil.addEventListener('click', function () {
+            btnVenderDesktop.click();
+        });
+    }
 });
 </script>
 {% endblock %}

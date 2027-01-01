@@ -36,6 +36,7 @@
 
 <div class="btn-group mb-4 flex-wrap no-print" role="group">
     <a href="?fecha_desde={{ hoy }}&fecha_hasta={{ hoy }}" class="btn btn-outline-secondary btn-sm">Hoy</a>
+    <a href="?fecha_desde={{ inicio_semana }}&fecha_hasta={{ hoy }}" class="btn btn-outline-secondary btn-sm">Esta semana</a>
     <a href="?fecha_desde={{ primer_dia_mes }}&fecha_hasta={{ hoy }}" class="btn btn-outline-secondary btn-sm">Este mes</a>
     <a href="{% url 'informes_ventas' %}" class="btn btn-outline-secondary btn-sm">Todo el historial</a>
 </div>
@@ -193,7 +194,8 @@
     </div>
 </div>
 
-<div class="tabla-local">
+<!-- Vista de escritorio (tabla) -->
+<div class="tabla-local d-none d-md-block">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
@@ -241,6 +243,40 @@
             </tbody>
         </table>
     </div>
+</div>
+
+<!-- Vista móvil (tarjetas táctiles) -->
+<div class="d-md-none d-flex flex-column gap-2">
+    {% for venta in ventas %}
+    <div class="venta-mobile-card {% if venta.anulada %}opacity-75{% endif %}"
+         data-venta-id="{{ venta.id }}" role="button" tabindex="0">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <div>
+                <span class="fw-bold text-warning">#{{ venta.id }}</span>
+                <span class="nombre-cliente ms-1">{{ venta.cliente.nombre }}</span>
+                {% if venta.cliente.nombre_local %}
+                    <span class="nombre-local">({{ venta.cliente.nombre_local }})</span>
+                {% endif %}
+                {% if venta.anulada %}
+                    <span class="badge bg-danger ms-1">ANULADA</span>
+                {% endif %}
+            </div>
+            <div class="fw-bold text-success text-nowrap">{{ venta.total|gs }}</div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 small texto-secundario">
+            <span><i class="bi bi-clock"></i> {{ venta.fecha|date:"d/m/Y H:i" }} · {{ venta.get_forma_pago_display }}</span>
+            {% if venta.estado == 'PENDIENTE' %}
+                <span class="badge bg-warning text-dark">{{ venta.get_estado_display }}</span>
+            {% else %}
+                <span class="badge bg-success">{{ venta.get_estado_display }}</span>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="card p-4 text-center texto-secundario">
+        No se encontraron ventas con los filtros aplicados.
+    </div>
+    {% endfor %}
 </div>
 
 <!-- Paginación -->
@@ -429,4 +465,15 @@
 {% load static %}
 <script src="{% static 'facturacion/js/venta_detalle_modal.js' %}?v=3"></script>
 <script src="{% static 'facturacion/js/informes_ventas.js' %}?v=2"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('abrir_transferencias') === '1') {
+        const modalEl = document.getElementById('modalTransferenciasPendientes');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    }
+});
+</script>
 {% endblock %}

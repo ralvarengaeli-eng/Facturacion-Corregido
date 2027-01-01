@@ -303,6 +303,51 @@ def pagar_deuda(request, cliente_id):
 
 
 @login_required(login_url='login')
+def anular_pago(request, pago_id):
+    """Anula un pago de deuda individual (solo superusuarios, POST).
+    Restaura la deuda del cliente, marca como anulado el MovimientoCaja vinculado
+    y elimina el registro PagoDeuda."""
+    pago = get_object_or_404(PagoDeuda.objects.select_related('cliente'), pk=pago_id)
+    cliente = pago.cliente
+
+    next_url = request.POST.get('next') or request.GET.get('next') or ''
+    if next_url and not url_has_allowed_host_and_scheme(
+        url=next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = ''
+
+    redirect_url = reverse('pagar_deuda', args=[cliente.id])
+    if next_url:
+        redirect_url = f"{redirect_url}?next={quote(next_url)}"
+
+    if not request.user.is_superuser:
+        messages.error(request, 'Solo un administrador puede anular pagos registrados.')
+        return redirect(redirect_url)
+
+    if request.method != 'POST':
+        return redirect(redirect_url)
+
+    monto = pago.monto
+    with transaction.atomic():
+        MovimientoCaja.objects.filter(
+            pago_deuda=pago, anulado=False
+        ).update(
+            anulado=True,
+            fecha_anulacion=timezone.now(),
+        )
+        Cliente.objects.filter(pk=cliente.pk).update(deuda=F('deuda') + monto)
+        pago.delete()
+
+    messages.success(
+        request,
+        f'Pago de Gs. {monto:,.0f} anulado. Se restauró la deuda de {cliente.nombre}.'
+    )
+    return redirect(redirect_url)
+
+
+@login_required(login_url='login')
 def cliente_historial_ventas_api(request, cliente_id):
     """Devuelve el historial de ventas del cliente en JSON para el modal."""
     cliente = get_object_or_404(Cliente, pk=cliente_id)

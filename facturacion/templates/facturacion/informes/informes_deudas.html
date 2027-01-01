@@ -111,7 +111,7 @@
                     <th>Nombre</th>
                     <th>Frecuencia</th>
                     <th class="text-end">Deuda Total</th>
-                    <th class="text-center" style="width: 170px;">Acciones</th>
+                    <th class="text-center" style="width: 210px;">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -158,6 +158,14 @@
                                    title="Descargar detalle de deuda en PDF">
                                     <i class="bi bi-file-earmark-pdf"></i>
                                 </a>
+                                {% if c.telefono %}{% with wa_num=c.telefono|wa_py %}{% if wa_num %}
+                                <a href="https://wa.me/{{ wa_num }}?text=Hola%20{{ c.nombre|urlencode }}%2C%20te%20recordamos%20tu%20saldo%20pendiente%20en%20Comedor%20A.R.M.%20de%20{{ c.deuda|gs|urlencode }}.%20%C2%A1Gracias%21"
+                                   class="btn btn-success btn-sm fw-bold"
+                                   target="_blank" rel="noopener"
+                                   title="Enviar recordatorio por WhatsApp">
+                                    <i class="bi bi-whatsapp"></i>
+                                </a>
+                                {% endif %}{% endwith %}{% endif %}
                             {% else %}
                                 <span class="texto-secundario small">-</span>
                             {% endif %}
