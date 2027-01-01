@@ -526,15 +526,33 @@ def cliente_perfil(request, cliente_id):
     total_comprado = sum((v.total for v in ventas_vigentes), Decimal('0.00'))
     total_pagado = sum((p.monto for p in pagos), Decimal('0.00'))
 
-    # Enriquecer cada venta con un resumen legible de productos
+    # Enriquecer cada venta con ítems estructurados para mostrar tipo ticket legible
     ventas_con_detalle = []
     for v in ventas:
-        items = [f"{d.cantidad}x {d.producto.nombre}" for d in v.detalles.all()]
-        items += [f"1x {m.descripcion} (manual)" for m in v.items_manuales.all()]
+        items_lista = [
+            {
+                'cantidad': d.cantidad,
+                'nombre': d.producto.nombre,
+                'manual': False,
+                'subtotal': d.cantidad * d.precio_unitario,
+            }
+            for d in v.detalles.all()
+        ]
+        items_lista += [
+            {
+                'cantidad': 1,
+                'nombre': m.descripcion,
+                'manual': True,
+                'subtotal': m.precio,
+            }
+            for m in v.items_manuales.all()
+        ]
+        total_unidades = sum(it['cantidad'] for it in items_lista)
         pagado_venta = sum((p.monto for p in v.pagos.all()), Decimal('0.00'))
         ventas_con_detalle.append({
             'venta': v,
-            'productos': ', '.join(items) if items else 'Sin ítems',
+            'items': items_lista,
+            'total_unidades': total_unidades,
             'pagado': pagado_venta,
             'saldo': max(Decimal('0.00'), v.total - pagado_venta) if v.forma_pago == 'CREDITO' and not v.anulada else Decimal('0.00'),
         })

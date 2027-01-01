@@ -106,7 +106,7 @@
                     data-bs-toggle="tab" data-bs-target="#perfil-tab-compras"
                     type="button" role="tab">
                 <i class="bi bi-receipt"></i> Compras
-                <span class="badge bg-secondary ms-1">{{ ventas_detalle|length }}</span>
+                <span class="badge bg-secondary ms-1">{{ cantidad_compras }}</span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -122,7 +122,18 @@
     <div class="tab-content">
         <!-- TAB: COMPRAS -->
         <div class="tab-pane fade show active" id="perfil-tab-compras" role="tabpanel">
-            <!-- Escritorio: tabla -->
+            {% if cantidad_anuladas > 0 %}
+            <div class="d-flex justify-content-end mb-2">
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="toggle-mostrar-anuladas">
+                    <label class="form-check-label small texto-secundario" for="toggle-mostrar-anuladas">
+                        Mostrar anuladas ({{ cantidad_anuladas }})
+                    </label>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Escritorio: tabla limpia con detalle desplegable tipo ticket -->
             <div class="tabla-local d-none d-md-block">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
@@ -131,15 +142,16 @@
                                 <th style="width: 90px;"># Venta</th>
                                 <th style="width: 150px;">Fecha</th>
                                 <th>Productos</th>
-                                <th style="width: 130px;">Pago</th>
-                                <th style="width: 120px;">Estado</th>
-                                <th class="text-end" style="width: 140px;">Total</th>
+                                <th style="width: 120px;">Pago</th>
+                                <th style="width: 135px;">Estado</th>
+                                <th class="text-end" style="width: 135px;">Total</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for item in ventas_detalle %}
                             {% with v=item.venta %}
-                            <tr {% if v.anulada %}class="opacity-75"{% endif %}>
+                            <tr class="{% if v.anulada %}venta-anulada-item opacity-75{% endif %}"
+                                {% if v.anulada %}style="display: none;"{% endif %}>
                                 <td class="fw-bold text-warning">
                                     #{{ v.id }}
                                     {% if v.anulada %}
@@ -147,7 +159,32 @@
                                     {% endif %}
                                 </td>
                                 <td class="text-nowrap small">{{ v.fecha|date:"d/m/Y H:i" }}</td>
-                                <td class="small">{{ item.productos }}</td>
+                                <td class="small">
+                                    {% if item.items %}
+                                    <a class="text-decoration-none d-inline-flex align-items-center gap-1"
+                                       data-bs-toggle="collapse" href="#det-desk-{{ v.id }}"
+                                       role="button" aria-expanded="false">
+                                        <span class="badge bg-secondary">{{ item.total_unidades }} ítem{{ item.total_unidades|pluralize:"s" }}</span>
+                                        <span class="texto-secundario">Ver detalle <i class="bi bi-chevron-down"></i></span>
+                                    </a>
+                                    <div class="collapse mt-2" id="det-desk-{{ v.id }}">
+                                        <div class="p-2 rounded" style="background: rgba(255,255,255,0.03); border: 1px solid var(--color-borde);">
+                                            {% for it in item.items %}
+                                            <div class="d-flex justify-content-between align-items-center gap-3 py-1 {% if not forloop.last %}border-bottom border-secondary border-opacity-25{% endif %}">
+                                                <div>
+                                                    <span class="badge bg-warning text-dark me-1">{{ it.cantidad }}×</span>
+                                                    <span>{{ it.nombre }}</span>
+                                                    {% if it.manual %}<span class="texto-secundario fst-italic">(manual)</span>{% endif %}
+                                                </div>
+                                                <span class="texto-secundario text-nowrap">{{ it.subtotal|gs }}</span>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    {% else %}
+                                        <span class="texto-secundario">Sin ítems</span>
+                                    {% endif %}
+                                </td>
                                 <td>{{ v.get_forma_pago_display }}</td>
                                 <td>
                                     {% if v.anulada %}
@@ -175,21 +212,32 @@
                 </div>
             </div>
 
-            <!-- Móvil: tarjetas táctiles -->
+            <!-- Móvil: tarjetas compactas con detalle desplegable tipo ticket -->
             <div class="d-md-none d-flex flex-column gap-2">
                 {% for item in ventas_detalle %}
                 {% with v=item.venta %}
-                <div class="venta-mobile-card {% if v.anulada %}opacity-75{% endif %}" style="cursor: default;">
-                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                <div class="venta-mobile-card {% if v.anulada %}venta-anulada-item opacity-75{% endif %}"
+                     {% if v.anulada %}style="display: none; cursor: default;"{% else %}style="cursor: default;"{% endif %}>
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
                         <div>
                             <span class="fw-bold text-warning">#{{ v.id }}</span>
                             <span class="small texto-secundario ms-1">{{ v.fecha|date:"d/m/Y H:i" }}</span>
                         </div>
                         <div class="fw-bold text-success text-nowrap">{{ v.total|gs }}</div>
                     </div>
-                    <div class="small mb-2" style="color: var(--color-texto);">{{ item.productos }}</div>
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 small">
-                        <span class="texto-secundario">{{ v.get_forma_pago_display }}</span>
+
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 small">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="texto-secundario">{{ v.get_forma_pago_display }}</span>
+                            {% if item.items %}
+                            <a class="text-decoration-none texto-secundario d-inline-flex align-items-center gap-1"
+                               data-bs-toggle="collapse" href="#det-mov-{{ v.id }}"
+                               role="button" aria-expanded="false">
+                                <span class="badge bg-secondary">{{ item.total_unidades }} ítem{{ item.total_unidades|pluralize:"s" }}</span>
+                                <i class="bi bi-chevron-down"></i>
+                            </a>
+                            {% endif %}
+                        </div>
                         {% if v.anulada %}
                             <span class="badge bg-danger">ANULADA</span>
                         {% elif item.saldo > 0 %}
@@ -200,6 +248,21 @@
                             <span class="badge bg-success">Pagada</span>
                         {% endif %}
                     </div>
+
+                    {% if item.items %}
+                    <div class="collapse mt-2 pt-2 border-top border-secondary" id="det-mov-{{ v.id }}">
+                        {% for it in item.items %}
+                        <div class="d-flex justify-content-between align-items-center gap-2 small py-1 {% if not forloop.last %}border-bottom border-secondary border-opacity-25{% endif %}">
+                            <div style="min-width: 0;">
+                                <span class="badge bg-warning text-dark me-1">{{ it.cantidad }}×</span>
+                                <span>{{ it.nombre }}</span>
+                                {% if it.manual %}<span class="texto-secundario fst-italic">(manual)</span>{% endif %}
+                            </div>
+                            <span class="texto-secundario text-nowrap flex-shrink-0">{{ it.subtotal|gs }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
                 </div>
                 {% endwith %}
                 {% empty %}
@@ -209,6 +272,19 @@
                 {% endfor %}
             </div>
         </div>
+
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const toggleAnuladas = document.getElementById('toggle-mostrar-anuladas');
+            if (!toggleAnuladas) return;
+            toggleAnuladas.addEventListener('change', function () {
+                const mostrar = this.checked;
+                document.querySelectorAll('.venta-anulada-item').forEach(function (el) {
+                    el.style.display = mostrar ? '' : 'none';
+                });
+            });
+        });
+        </script>
 
         <!-- TAB: PAGOS -->
         <div class="tab-pane fade" id="perfil-tab-pagos" role="tabpanel">
