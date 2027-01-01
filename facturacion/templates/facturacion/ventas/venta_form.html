@@ -1,8 +1,16 @@
 {% extends 'facturacion/base.html' %}
 
 {% block content %}
-<div class="container mt-4">
-  <h2 class="mb-4">Nueva Venta</h2>
+<div class="mt-2 mt-md-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2 class="mb-0 d-flex align-items-center gap-2">
+      <i class="bi bi-cart-plus text-warning"></i> Nueva Venta
+    </h2>
+    <button type="button" class="btn btn-outline-danger btn-sm fw-bold d-md-none"
+            data-bs-toggle="modal" data-bs-target="#modalVaciarCarrito">
+      <i class="bi bi-trash"></i> Vaciar
+    </button>
+  </div>
 
   {% if error %}
     <div class="alert alert-danger">{{ error }}</div>
@@ -20,91 +28,100 @@
     <input type="hidden" id="monto-pagado-input" name="monto_pagado" value="">
     <input type="hidden" id="forma-pago-hidden" name="forma_pago" value="EFECTIVO">
 
-    <div class="card shadow-sm border-0 p-3 mb-4">
-    <div class="row g-3">
-      <div class="col-md-4 position-relative">
-        <label class="form-label fw-bold"><i class="bi bi-search"></i> Producto</label>
-        <div class="input-group">
-          <input type="text" id="buscar-prod" class="form-control"
-                 data-autocomplete="productos"
-                 data-resultados="resultados-prod"
-                 placeholder="Buscar producto..." autocomplete="off">
-          <button type="button" class="btn btn-warning fw-bold"
-                  id="btn-nuevo-producto-venta"
-                  data-bs-toggle="modal" data-bs-target="#modalNuevoProductoVenta"
-                  title="Crear nuevo producto">
-            <i class="bi bi-plus-lg"></i>
-          </button>
+    <!-- Panel de búsqueda y cliente -->
+    <div class="card shadow-sm border-0 p-3 mb-3">
+      <div class="row g-2 g-md-3">
+        <div class="col-12 col-md-4 position-relative">
+          <label class="form-label fw-bold small mb-1"><i class="bi bi-search text-warning"></i> Producto</label>
+          <div class="input-group">
+            <input type="text" id="buscar-prod" class="form-control"
+                   data-autocomplete="productos"
+                   data-resultados="resultados-prod"
+                   placeholder="Buscar producto..." autocomplete="off">
+            <button type="button" class="btn btn-warning fw-bold"
+                    id="btn-nuevo-producto-venta"
+                    data-bs-toggle="modal" data-bs-target="#modalNuevoProductoVenta"
+                    title="Crear nuevo producto">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
+          <div id="resultados-prod" class="list-group position-absolute w-100 shadow mt-1" style="z-index: 1000; max-height: 280px; overflow-y: auto;"></div>
         </div>
-        <div id="resultados-prod" class="list-group position-absolute w-100 shadow mt-1" style="z-index: 1000; max-height: 320px; overflow-y: auto;"></div>
-      </div>
 
-      <div class="col-md-4 position-relative">
-        <label class="form-label fw-bold">
-          <i class="bi bi-person"></i> Cliente <span class="text-muted">(opcional)</span>
-        </label>
-        <div class="input-group">
-          <input type="text" id="buscar-cliente" class="form-control"
-                 data-autocomplete="clientes"
-                 data-resultados="resultados-cliente"
-                 placeholder="Sin cliente → Consumidor Final" autocomplete="off">
-          <button type="button" class="btn btn-warning fw-bold"
-                  id="btn-nuevo-cliente-venta"
-                  data-bs-toggle="modal" data-bs-target="#modalNuevoClienteVenta"
-                  title="Crear nuevo cliente">
-            <i class="bi bi-plus-lg"></i>
-          </button>
+        <div class="col-12 col-md-4 position-relative">
+          <label class="form-label fw-bold small mb-1">
+            <i class="bi bi-person text-warning"></i> Cliente <span class="texto-secundario fw-normal">(opcional)</span>
+          </label>
+          <div class="input-group">
+            <input type="text" id="buscar-cliente" class="form-control"
+                   data-autocomplete="clientes"
+                   data-resultados="resultados-cliente"
+                   placeholder="Consumidor Final" autocomplete="off">
+            <button type="button" class="btn btn-warning fw-bold"
+                    id="btn-nuevo-cliente-venta"
+                    data-bs-toggle="modal" data-bs-target="#modalNuevoClienteVenta"
+                    title="Crear nuevo cliente">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
+          <select id="select-cliente-oculto" style="display:none;">
+            {% for cliente in clientes %}
+              <option value="{{ cliente.id }}"
+                      data-tipo-pago="{{ cliente.tipo_pago|default:'CONTADO' }}"
+                      data-nombre="{{ cliente.nombre }}"
+                      data-nombre-local="{{ cliente.nombre_local|default:'' }}">
+                {{ cliente.nombre }}{% if cliente.nombre_local %} - {{ cliente.nombre_local }}{% endif %}
+              </option>
+            {% endfor %}
+          </select>
+          <div id="resultados-cliente" class="list-group position-absolute w-100 shadow mt-1" style="z-index: 1000; max-height: 280px; overflow-y: auto;"></div>
         </div>
-        <select id="select-cliente-oculto" style="display:none;">
-          {% for cliente in clientes %}
-            <option value="{{ cliente.id }}"
-                    data-tipo-pago="{{ cliente.tipo_pago|default:'CONTADO' }}"
-                    data-nombre="{{ cliente.nombre }}"
-                    data-nombre-local="{{ cliente.nombre_local|default:'' }}">
-              {{ cliente.nombre }}{% if cliente.nombre_local %} - {{ cliente.nombre_local }}{% endif %}
-            </option>
-          {% endfor %}
-        </select>
-        <div id="resultados-cliente" class="list-group position-absolute w-100 shadow mt-1" style="z-index: 1000; max-height: 320px; overflow-y: auto;"></div>
-      </div>
 
-      <div class="col-md-4">
-        <label class="form-label fw-bold"><i class="bi bi-credit-card"></i> Forma de pago</label>
-        <select id="select-forma-pago" class="form-select">
-          <option value="EFECTIVO" data-visible-default="true">Efectivo</option>
-          <option value="CREDITO" data-visible-default="true">Crédito</option>
-          <option value="TRANSFERENCIA" data-visible-default="true">Transferencia</option>
-        </select>
-        <small class="texto-secundario d-block mt-1" id="forma-pago-aviso" style="display: none;">
-          <i class="bi bi-lock-fill"></i> Cliente de crédito: forma de pago fija.
-        </small>
+        <div class="col-12 col-md-4">
+          <label class="form-label fw-bold small mb-1"><i class="bi bi-credit-card text-warning"></i> Forma de pago</label>
+          <select id="select-forma-pago" class="form-select">
+            <option value="EFECTIVO" data-visible-default="true">Efectivo</option>
+            <option value="CREDITO" data-visible-default="true">Crédito</option>
+            <option value="TRANSFERENCIA" data-visible-default="true">Transferencia</option>
+          </select>
+          <small class="texto-secundario d-block mt-1" id="forma-pago-aviso" style="display: none;">
+            <i class="bi bi-lock-fill"></i> Cliente de crédito: forma de pago fija.
+          </small>
+        </div>
       </div>
     </div>
-    </div>
 
-    <div class="mb-3">
-      <button type="button" class="btn btn-outline-warning fw-bold" id="btnAgregarManual">
-        <i class="bi bi-plus-circle"></i> Agregar ítem manual (recargo, propina, etc.)
+    <div class="mb-3 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+      <button type="button" class="btn btn-outline-warning fw-bold flex-grow-1 flex-md-grow-0" id="btnAgregarManual">
+        <i class="bi bi-plus-circle"></i> Ítem manual <span class="d-none d-sm-inline">(recargo, propina, etc.)</span>
       </button>
     </div>
 
-    <div class="tabla-local mb-4">
+    <!-- Carrito de productos (tabla en PC, tarjetas táctiles en móvil) -->
+    <div class="tabla-local mb-3 mb-md-4" id="tabla-venta-wrapper">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0" id="tabla-venta">
           <thead>
             <tr>
               <th>Producto</th>
-              <th>Precio</th>
-              <th style="width: 220px;">Cantidad</th>
-              <th class="text-center" style="width: 150px;">Acción</th>
+              <th class="text-end" style="width: 140px;">Precio</th>
+              <th class="text-center" style="width: 180px;">Cantidad</th>
+              <th class="text-end" style="width: 140px;">Subtotal</th>
+              <th class="text-center" style="width: 80px;"></th>
             </tr>
           </thead>
           <tbody id="cuerpo-tabla"></tbody>
         </table>
       </div>
+      <div id="carrito-vacio" class="venta-carrito-vacio">
+        <i class="bi bi-cart3"></i>
+        <div class="fw-semibold">El carrito está vacío</div>
+        <div class="small">Buscá un producto arriba o agregá un ítem manual.</div>
+      </div>
     </div>
 
-    <div class="row justify-content-end mt-4">
+    <!-- Total y botones (solo escritorio; en móvil se usa la barra fija inferior) -->
+    <div class="row justify-content-end mt-4 d-none d-md-flex">
       <div class="col-md-5">
         <div class="total-panel mb-3" id="total-panel">
           <div class="total-label">
@@ -453,7 +470,7 @@
 <!-- Barra flotante fija de cobro para móvil (encima del bottom nav) -->
 <div class="mobile-checkout-bar d-md-none no-print" id="mobile-checkout-bar">
   <div class="d-flex flex-column lh-sm">
-    <span class="small texto-secundario">Total</span>
+    <span class="small texto-secundario"><span id="mobile-total-items">0</span> ítems · Total</span>
     <span class="fw-bold fs-5 text-warning" id="mobile-total-monto">Gs. 0</span>
   </div>
   <button type="button" id="btn-vender-movil" class="btn btn-success fw-bold px-4">
@@ -462,7 +479,7 @@
 </div>
 
 {% load static %}
-<script src="{% static 'facturacion/js/venta_form.js' %}?v=4"></script>
+<script src="{% static 'facturacion/js/venta_form.js' %}?v=5"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     document.body.classList.add('pagina-venta');
@@ -474,9 +491,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }, ms);
     });
 
-    // Sincronizar barra fija móvil con el total y botón principal de escritorio
+    // Sincronizar barra fija móvil con el total, cantidad y botón principal de escritorio
     const totalDesktop = document.getElementById('total-monto');
     const totalMovil = document.getElementById('mobile-total-monto');
+    const itemsDesktop = document.getElementById('total-items');
+    const itemsMovil = document.getElementById('mobile-total-items');
     const btnVenderDesktop = document.getElementById('btn-vender');
     const btnVenderMovil = document.getElementById('btn-vender-movil');
 
@@ -484,12 +503,18 @@ document.addEventListener('DOMContentLoaded', function() {
         if (totalDesktop && totalMovil) {
             totalMovil.textContent = totalDesktop.textContent;
         }
+        if (itemsDesktop && itemsMovil) {
+            itemsMovil.textContent = itemsDesktop.textContent;
+        }
     }
 
     if (totalDesktop && totalMovil) {
         sincronizarTotalMovil();
         const obs = new MutationObserver(sincronizarTotalMovil);
         obs.observe(totalDesktop, { childList: true, characterData: true, subtree: true });
+        if (itemsDesktop) {
+            obs.observe(itemsDesktop, { childList: true, characterData: true, subtree: true });
+        }
     }
 
     if (btnVenderMovil && btnVenderDesktop) {

@@ -183,6 +183,26 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    function escHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function fmtGs(num) {
+        const val = Math.round(Number(num) || 0);
+        return 'Gs. ' + val.toLocaleString('es-PY');
+    }
+
+    function actualizarEstadoVacio() {
+        const vacio = document.getElementById('carrito-vacio');
+        if (vacio) {
+            vacio.style.display = cuerpoTabla.children.length === 0 ? 'block' : 'none';
+        }
+    }
+
     // ============================================
     // Buscador AJAX de productos
     // ============================================
@@ -198,15 +218,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 resProd.innerHTML = '';
                 data.results.forEach(p => {
                     const item = document.createElement('a');
-                    item.className = 'list-group-item list-group-item-action';
+                    item.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2';
                     item.style.cursor = 'pointer';
-                    item.textContent = p.nombre + ' - Gs. ' + p.precio.toLocaleString('es-PY');
+                    item.innerHTML = `
+                        <span class="text-truncate">${escHtml(p.nombre)}</span>
+                        <span class="fw-bold text-warning text-nowrap small">${fmtGs(p.precio)}</span>
+                    `;
                     item.onclick = function (e) {
                         e.preventDefault();
                         agregarOActualizarFila(p);
                         resProd.innerHTML = '';
                         inputProd.value = '';
-                        inputProd.focus();
+                        if (window.innerWidth >= 768) inputProd.focus();
                     };
                     resProd.appendChild(item);
                 });
@@ -235,7 +258,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // ============================================
-    // Agregar producto
+    // Agregar producto (con stepper - / + y subtotal)
     // ============================================
     function agregarOActualizarFila(producto) {
         const filasExistentes = cuerpoTabla.querySelectorAll('tr');
@@ -245,36 +268,60 @@ document.addEventListener('DOMContentLoaded', function () {
             const inputId = row.querySelector('input[name="producto_id[]"]');
             if (inputId && parseInt(inputId.value) === producto.id) {
                 const inputCantidad = row.querySelector('.cantidad-input');
-                inputCantidad.value = parseInt(inputCantidad.value) + 1;
+                inputCantidad.value = (parseInt(inputCantidad.value) || 0) + 1;
                 encontrado = true;
             }
         });
 
         if (!encontrado) {
+            const precioNum = parseFloat(producto.precio) || 0;
             const tr = document.createElement('tr');
-            tr.dataset.precio = producto.precio;
+            tr.dataset.precio = precioNum;
             tr.dataset.tipo = 'producto';
 
             tr.innerHTML = `
-                <td>
-                    ${producto.nombre}
+                <td class="cell-prod">
+                    ${escHtml(producto.nombre)}
                     <input type="hidden" name="producto_id[]" value="${producto.id}">
-                    <input type="hidden" name="precio[]" value="${producto.precio}">
+                    <input type="hidden" name="precio[]" value="${precioNum}">
                 </td>
-                <td>Gs. ${parseFloat(producto.precio).toLocaleString('es-PY')}</td>
-                <td>
-                    <input type="number" name="cantidad[]" class="form-control cantidad-input" value="1" min="1">
+                <td class="cell-precio text-md-end">
+                    <span class="venta-unit-precio">${fmtGs(precioNum)} c/u</span>
+                    <span class="venta-mobile-subtotal">${fmtGs(precioNum)}</span>
                 </td>
-                <td class="text-center">
-                    <button type="button" class="btn btn-danger btn-sm btn-eliminar" tabindex="-1">Eliminar</button>
+                <td class="cell-cant text-md-center">
+                    <div class="qty-stepper">
+                        <button type="button" class="btn-qty btn-qty-menos" aria-label="Disminuir">−</button>
+                        <input type="number" name="cantidad[]" class="form-control cantidad-input" value="1" min="1" inputmode="numeric">
+                        <button type="button" class="btn-qty btn-qty-mas" aria-label="Aumentar">+</button>
+                    </div>
+                </td>
+                <td class="cell-subtotal text-end fw-bold text-success text-nowrap">${fmtGs(precioNum)}</td>
+                <td class="cell-accion text-center">
+                    <button type="button" class="btn btn-outline-danger btn-sm btn-eliminar" tabindex="-1" title="Eliminar">
+                        <i class="bi bi-trash"></i>
+                    </button>
                 </td>
             `;
 
-            tr.querySelector('.cantidad-input').addEventListener('input', recalcularTotal);
+            const inputCant = tr.querySelector('.cantidad-input');
+            tr.querySelector('.btn-qty-menos').addEventListener('click', function () {
+                const val = parseInt(inputCant.value) || 1;
+                if (val > 1) {
+                    inputCant.value = val - 1;
+                    recalcularTotal();
+                }
+            });
+            tr.querySelector('.btn-qty-mas').addEventListener('click', function () {
+                const val = parseInt(inputCant.value) || 0;
+                inputCant.value = val + 1;
+                recalcularTotal();
+            });
+            inputCant.addEventListener('input', recalcularTotal);
             tr.querySelector('.btn-eliminar').addEventListener('click', function () {
                 tr.remove();
                 recalcularTotal();
-                inputProd.focus();
+                if (window.innerWidth >= 768) inputProd.focus();
             });
 
             cuerpoTabla.appendChild(tr);
@@ -331,35 +378,41 @@ document.addEventListener('DOMContentLoaded', function () {
 
             agregarFilaManual(desc, precio);
             modalManualInstance.hide();
-            inputProd.focus();
+            if (window.innerWidth >= 768) inputProd.focus();
         });
     }
 
     function agregarFilaManual(descripcion, precio) {
+        const precioNum = parseFloat(precio) || 0;
         const tr = document.createElement('tr');
-        tr.dataset.precio = precio;
+        tr.dataset.precio = precioNum;
         tr.dataset.tipo = 'manual';
         tr.classList.add('fila-manual');
         tr.innerHTML = `
-            <td>
-                <i class="bi bi-pencil-square text-warning"></i>
-                ${descripcion}
-                <input type="hidden" name="manual_descripcion[]" value="${descripcion}">
+            <td class="cell-prod">
+                <i class="bi bi-pencil-square text-warning me-1"></i>${escHtml(descripcion)}
+                <input type="hidden" name="manual_descripcion[]" value="${escHtml(descripcion)}">
             </td>
-            <td class="fw-bold">Gs. ${precio.toLocaleString('es-PY')}</td>
-            <td>
-                <span class="texto-secundario small">Ítem manual (sin cantidad)</span>
-                <input type="hidden" name="manual_precio[]" value="${precio}">
+            <td class="cell-precio text-md-end fw-bold">
+                <span class="venta-unit-precio">Ítem manual</span>
+                <span class="venta-mobile-subtotal">${fmtGs(precioNum)}</span>
             </td>
-            <td class="text-center">
-                <button type="button" class="btn btn-danger btn-sm btn-eliminar-manual" tabindex="-1">Eliminar</button>
+            <td class="cell-cant text-md-center">
+                <span class="badge bg-secondary">Manual</span>
+                <input type="hidden" name="manual_precio[]" value="${precioNum}">
+            </td>
+            <td class="cell-subtotal text-end fw-bold text-success text-nowrap">${fmtGs(precioNum)}</td>
+            <td class="cell-accion text-center">
+                <button type="button" class="btn btn-outline-danger btn-sm btn-eliminar-manual" tabindex="-1" title="Eliminar">
+                    <i class="bi bi-trash"></i>
+                </button>
             </td>
         `;
 
         tr.querySelector('.btn-eliminar-manual').addEventListener('click', function () {
             tr.remove();
             recalcularTotal();
-            inputProd.focus();
+            if (window.innerWidth >= 768) inputProd.focus();
         });
 
         cuerpoTabla.appendChild(tr);
@@ -380,17 +433,25 @@ document.addEventListener('DOMContentLoaded', function () {
             const precio = parseFloat(row.dataset.precio) || 0;
             cantidadItems += 1;
 
+            let subtotal = precio;
             if (tipo === 'manual') {
                 total += precio;
             } else {
                 const cant = parseInt(row.querySelector('.cantidad-input').value) || 0;
-                total += precio * cant;
+                subtotal = precio * cant;
+                total += subtotal;
             }
+
+            const subDesktop = row.querySelector('.cell-subtotal');
+            if (subDesktop) subDesktop.textContent = fmtGs(subtotal);
+            const subMobile = row.querySelector('.venta-mobile-subtotal');
+            if (subMobile) subMobile.textContent = fmtGs(subtotal);
         });
 
+        actualizarEstadoVacio();
         totalActual = total;
 
-        const totalTexto = 'Gs. ' + total.toLocaleString('es-PY');
+        const totalTexto = fmtGs(total);
         const totalEl = document.getElementById('total-monto');
         if (totalEl) totalEl.innerText = totalTexto;
 
@@ -411,6 +472,7 @@ document.addEventListener('DOMContentLoaded', function () {
             ultimoTotal = total;
         }
     }
+    actualizarEstadoVacio();
 
     // ============================================
     // Vaciar carrito

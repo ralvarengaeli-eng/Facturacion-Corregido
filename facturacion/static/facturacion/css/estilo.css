@@ -943,6 +943,226 @@ body.es-escritorio .btn-salir-escritorio {
 }
 
 /* =========================================================
+   Estilos base móviles seguros (evita scroll horizontal)
+   ========================================================= */
+@media (max-width: 767.98px) {
+    html, body {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    .card-kpi {
+        padding: 0.75rem !important;
+        overflow: hidden;
+    }
+    .card-kpi > .d-flex {
+        gap: 0.6rem !important;
+        min-width: 0;
+    }
+    .card-kpi > .d-flex > div:last-child {
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+    .card-kpi .kpi-icono {
+        width: 36px;
+        height: 36px;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+    .card-kpi .kpi-valor {
+        font-size: 1.08rem;
+        line-height: 1.15;
+        word-break: break-word;
+    }
+    .card-kpi .kpi-label {
+        font-size: 0.74rem;
+        line-height: 1.2;
+    }
+}
+
+/* =========================================================
+   Productos - tarjetas móviles sin desborde
+   ========================================================= */
+.producto-mobile-card {
+    background-color: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: 0.75rem;
+    padding: 0.75rem;
+    overflow: hidden;
+    width: 100%;
+}
+.producto-mobile-card .producto-nombre {
+    color: var(--color-texto);
+    font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1.25;
+    word-break: break-word;
+}
+.producto-mobile-card .producto-precio {
+    color: var(--color-acento);
+    font-weight: 700;
+    font-size: 0.98rem;
+}
+
+/* =========================================================
+   POS Nueva Venta - Stepper y modo tarjeta en móvil
+   ========================================================= */
+.qty-stepper {
+    display: inline-flex;
+    align-items: center;
+    background-color: var(--color-superficie-alt);
+    border: 1px solid var(--color-borde);
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+.qty-stepper .btn-qty {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    color: var(--color-texto);
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1;
+    transition: background-color 0.12s ease;
+}
+.qty-stepper .btn-qty:hover,
+.qty-stepper .btn-qty:active {
+    background-color: rgba(255, 193, 7, 0.18);
+    color: var(--color-acento);
+}
+.qty-stepper .cantidad-input {
+    width: 48px;
+    min-height: 36px !important;
+    height: 36px;
+    padding: 0.15rem 0.25rem;
+    text-align: center;
+    border: none;
+    border-left: 1px solid var(--color-borde);
+    border-right: 1px solid var(--color-borde);
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--color-texto);
+    font-weight: 700;
+    -moz-appearance: textfield;
+}
+.qty-stepper .cantidad-input::-webkit-outer-spin-button,
+.qty-stepper .cantidad-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.venta-carrito-vacio {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--color-texto-muted);
+}
+.venta-carrito-vacio i {
+    font-size: 2rem;
+    color: rgba(255, 193, 7, 0.45);
+    display: block;
+    margin-bottom: 0.4rem;
+}
+
+@media (max-width: 767.98px) {
+    #tabla-venta-wrapper {
+        background: transparent;
+        box-shadow: none;
+        border-radius: 0;
+        overflow: visible;
+    }
+    #tabla-venta-wrapper .table-responsive {
+        overflow: visible;
+    }
+    #tabla-venta thead {
+        display: none;
+    }
+    #tabla-venta,
+    #tabla-venta tbody {
+        display: block;
+        width: 100%;
+    }
+    #tabla-venta tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+    }
+    #tabla-venta tbody tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+            "prod accion"
+            "precio cant";
+        align-items: center;
+        gap: 0.45rem 0.75rem;
+        background-color: var(--color-superficie) !important;
+        border: 1px solid var(--color-borde);
+        border-radius: 0.75rem;
+        padding: 0.75rem;
+        width: 100%;
+    }
+    #tabla-venta tbody tr.fila-manual {
+        border-left: 4px solid var(--color-acento);
+        background-color: rgba(255, 193, 7, 0.06) !important;
+    }
+    #tabla-venta tbody tr td {
+        border: none !important;
+        padding: 0 !important;
+        background: transparent !important;
+    }
+    #tabla-venta td.cell-prod {
+        grid-area: prod;
+        font-weight: 600;
+        font-size: 0.96rem;
+        line-height: 1.25;
+        word-break: break-word;
+        min-width: 0;
+    }
+    #tabla-venta td.cell-accion {
+        grid-area: accion;
+        text-align: right;
+    }
+    #tabla-venta td.cell-precio {
+        grid-area: precio;
+        font-size: 0.9rem;
+    }
+    #tabla-venta td.cell-cant {
+        grid-area: cant;
+        justify-self: end;
+    }
+    #tabla-venta td.cell-subtotal {
+        display: none;
+    }
+    .venta-mobile-subtotal {
+        display: block;
+        color: #4CAF50;
+        font-weight: 700;
+        font-size: 0.98rem;
+    }
+    .venta-unit-precio {
+        display: block;
+        color: var(--color-texto-muted);
+        font-size: 0.78rem;
+    }
+    #tabla-venta .btn-eliminar,
+    #tabla-venta .btn-eliminar-manual {
+        min-height: 34px;
+        width: 34px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+@media (min-width: 768px) {
+    .venta-mobile-subtotal {
+        display: none;
+    }
+}
+
+/* =========================================================
    Barra fija de cobro en venta (móvil < 768px)
    ========================================================= */
 .mobile-checkout-bar {
@@ -954,7 +1174,7 @@ body.es-escritorio .btn-salir-escritorio {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.75rem;
     padding: 0.65rem 1rem;
     background-color: #16232C;
     border-top: 2px solid var(--color-acento);
@@ -962,7 +1182,7 @@ body.es-escritorio .btn-salir-escritorio {
 }
 @media (max-width: 767.98px) {
     body.pagina-venta {
-        padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: calc(155px + env(safe-area-inset-bottom, 0px));
     }
 }
 

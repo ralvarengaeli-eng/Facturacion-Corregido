@@ -155,53 +155,49 @@
     </div>
 </div>
 
-<!-- Vista MÓVIL: tarjetas táctiles limpias -->
-<div class="d-md-none" id="grid-productos-movil">
-    <div class="row g-2">
-        {% for p in productos %}
-            <div class="col-12 producto-item-card"
-                 data-nombre="{{ p.nombre|lower }}"
-                 data-precio="{{ p.precio }}">
-                <div class="card p-3 border-0 shadow-sm" style="background-color: var(--color-superficie); border-radius: 0.75rem;">
-                    <div class="d-flex align-items-center gap-3">
-                        {% if p.foto %}
-                            <img src="{{ p.foto.url }}" alt="{{ p.nombre }}"
-                                 style="width: 52px; height: 52px; object-fit: cover; border-radius: 10px; flex-shrink: 0;">
-                        {% else %}
-                            <div class="d-flex align-items-center justify-content-center"
-                                 style="width: 52px; height: 52px; border-radius: 10px; background: rgba(255,193,7,0.12); color: var(--color-acento); font-size: 1.35rem; flex-shrink: 0;">
-                                <i class="bi bi-cup-hot"></i>
-                            </div>
-                        {% endif %}
-                        <div class="flex-grow-1 min-w-0">
-                            <div class="fw-semibold text-truncate" style="color: var(--color-texto);">{{ p.nombre }}</div>
-                            <div class="fw-bold" style="color: var(--color-acento); font-size: 1.05rem;">{{ p.precio|gs }}</div>
-                        </div>
-                        <div class="d-flex gap-1 flex-shrink-0">
-                            <button type="button" class="btn btn-warning btn-sm fw-bold"
-                                    data-bs-toggle="modal" data-bs-target="#modalProducto"
-                                    data-modo="editar"
-                                    data-id="{{ p.pk }}"
-                                    data-nombre="{{ p.nombre }}"
-                                    data-precio="{{ p.precio|stringformat:'s' }}"
-                                    data-foto-url="{% if p.foto %}{{ p.foto.url }}{% endif %}"
-                                    title="Editar">
-                                <i class="bi bi-pencil"></i>
-                            </button>
-                            <button type="button" class="btn btn-danger btn-sm fw-bold" title="Eliminar"
-                                    data-bs-toggle="modal" data-bs-target="#modalEliminarProducto"
-                                    data-nombre="{{ p.nombre }}"
-                                    data-url="{% url 'producto_delete' p.pk %}">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        </div>
+<!-- Vista MÓVIL: tarjetas táctiles limpias sin desborde -->
+<div class="d-md-none d-flex flex-column gap-2" id="grid-productos-movil">
+    {% for p in productos %}
+        <div class="producto-mobile-card producto-item-card"
+             data-nombre="{{ p.nombre|lower }}"
+             data-precio="{{ p.precio }}">
+            <div class="d-flex align-items-center gap-2">
+                {% if p.foto %}
+                    <img src="{{ p.foto.url }}" alt="{{ p.nombre }}"
+                         style="width: 44px; height: 44px; object-fit: cover; border-radius: 10px; flex-shrink: 0;">
+                {% else %}
+                    <div class="d-flex align-items-center justify-content-center"
+                         style="width: 44px; height: 44px; border-radius: 10px; background: rgba(255,193,7,0.12); color: var(--color-acento); font-size: 1.2rem; flex-shrink: 0;">
+                        <i class="bi bi-cup-hot"></i>
                     </div>
+                {% endif %}
+                <div class="flex-grow-1" style="min-width: 0;">
+                    <div class="producto-nombre">{{ p.nombre }}</div>
+                    <div class="producto-precio">{{ p.precio|gs }}</div>
+                </div>
+                <div class="d-flex gap-1 flex-shrink-0">
+                    <button type="button" class="btn btn-warning btn-sm fw-bold px-2"
+                            data-bs-toggle="modal" data-bs-target="#modalProducto"
+                            data-modo="editar"
+                            data-id="{{ p.pk }}"
+                            data-nombre="{{ p.nombre }}"
+                            data-precio="{{ p.precio|stringformat:'s' }}"
+                            data-foto-url="{% if p.foto %}{{ p.foto.url }}{% endif %}"
+                            title="Editar">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm fw-bold px-2" title="Eliminar"
+                            data-bs-toggle="modal" data-bs-target="#modalEliminarProducto"
+                            data-nombre="{{ p.nombre }}"
+                            data-url="{% url 'producto_delete' p.pk %}">
+                        <i class="bi bi-trash"></i>
+                    </button>
                 </div>
             </div>
-        {% empty %}
-            <div class="col-12 text-center py-4 texto-secundario">No hay productos cargados.</div>
-        {% endfor %}
-    </div>
+        </div>
+    {% empty %}
+        <div class="card p-4 text-center texto-secundario border-0">No hay productos cargados.</div>
+    {% endfor %}
 </div>
 
 <!-- Estado vacío para búsqueda sin resultados -->
